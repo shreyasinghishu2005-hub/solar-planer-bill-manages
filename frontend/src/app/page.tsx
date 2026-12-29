@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Sidebar, { DASHBOARD_NAV } from '@/components/Sidebar';
@@ -13,14 +13,24 @@ import OperationsTab from '@/components/OperationsTab';
 import FinanceAndSubsidyTab from '@/components/FinanceAndSubsidyTab';
 import ServiceAndAdminTab from '@/components/ServiceAndAdminTab';
 import ApiArchitectureView from '@/components/ApiArchitectureView';
-import { Flower2, Network } from 'lucide-react';
+import { Network } from 'lucide-react';
 import { apiRequest, clearSession, getStoredUser, StoredSessionUser } from '@/lib/api';
+
+async function safeFetch<T>(path: string, fallback: T): Promise<T> {
+  try {
+    return await apiRequest<T>(path);
+  } catch {
+    return fallback;
+  }
+}
 
 export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<StoredSessionUser | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
   const [allowedModules, setAllowedModules] = useState<string[]>(['overview']);
+  const [tabLoading, setTabLoading] = useState(false);
+  const loadedTabsRef = useRef<Set<string>>(new Set());
 
   const [overview, setOverview] = useState<any>(null);
   const [consumers, setConsumers] = useState<any[]>([]);
@@ -49,104 +59,122 @@ export default function DashboardPage() {
   const [rolesMatrix, setRolesMatrix] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
 
-  async function safeFetch<T>(path: string, fallback: T): Promise<T> {
-    try {
-      return await apiRequest<T>(path);
-    } catch {
-      return fallback;
-    }
-  }
+  const loadForTab = useCallback(
+    async (tab: string, options?: { force?: boolean; consumerSearch?: string; currentUser?: StoredSessionUser }) => {
+      if (tab === 'api-architecture') return;
+      if (!options?.force && !options?.consumerSearch && loadedTabsRef.current.has(tab)) return;
 
-  async function loadAll(consumerSearch?: string) {
-    const [
-      ov,
-      cons,
-      lds,
-      srvs,
-      prjs,
-      dsns,
-      qts,
-      ords,
-      insts,
-      prods,
-      whs,
-      sups,
-      low,
-      pos,
-      sers,
-      fin,
-      sch,
-      subA,
-      tkts,
-      wrns,
-      amcs,
-      emps,
-      brs,
-      anl,
-      rmx,
-      aud,
-    ] = await Promise.all([
-      safeFetch('/reports/overview', null),
-      safeFetch(`/consumers${consumerSearch ? `?search=${encodeURIComponent(consumerSearch)}` : ''}`, []),
-      safeFetch('/leads', []),
-      safeFetch('/surveys', []),
-      safeFetch('/projects', []),
-      safeFetch('/solar-calculator/designs', []),
-      safeFetch('/quotations', []),
-      safeFetch('/orders', []),
-      safeFetch('/installations', []),
-      safeFetch('/inventory/products', []),
-      safeFetch('/inventory/warehouses', []),
-      safeFetch('/inventory/suppliers', []),
-      safeFetch('/inventory/low-stock', []),
-      safeFetch('/inventory/purchase-orders', []),
-      safeFetch('/inventory/serials', []),
-      safeFetch('/finance/summary', null),
-      safeFetch('/subsidies/schemes', []),
-      safeFetch('/subsidies/applications', []),
-      safeFetch('/service/tickets', []),
-      safeFetch('/service/warranties', []),
-      safeFetch('/service/amc', []),
-      safeFetch('/access/employees', []),
-      safeFetch('/access/branches', []),
-      safeFetch('/reports/analytics', null),
-      safeFetch<any[]>('/access/roles-matrix', []),
-      safeFetch('/access/audit-logs', []),
-    ]);
-
-    setOverview(ov);
-    setConsumers(cons);
-    setLeads(lds);
-    setSurveys(srvs);
-    setProjects(prjs);
-    setDesigns(dsns);
-    setQuotations(qts);
-    setOrders(ords);
-    setInstallations(insts);
-    setProducts(prods);
-    setWarehouses(whs);
-    setSuppliers(sups);
-    setLowStock(low);
-    setPurchaseOrders(pos);
-    setSerials(sers);
-    setFinance(fin);
-    setSchemes(sch);
-    setSubsidyApps(subA);
-    setTickets(tkts);
-    setWarranties(wrns);
-    setAmcContracts(amcs);
-    setEmployees(emps);
-    setBranches(brs);
-    setAnalytics(anl);
-    setRolesMatrix(rmx);
-    setAuditLogs(aud);
-
-    const current = getStoredUser();
-    if (current && Array.isArray(rmx)) {
-      const entry = rmx.find((r: any) => r.role === current.role);
-      if (entry?.modules) setAllowedModules(entry.modules);
-    }
-  }
+      setTabLoading(true);
+      try {
+        if (tab === 'overview') {
+          const [ov, rmx] = await Promise.all([
+            safeFetch('/reports/overview', null),
+            rolesMatrix.length > 0 ? Promise.resolve(rolesMatrix) : safeFetch<any[]>('/access/roles-matrix', []),
+          ]);
+          setOverview(ov);
+          setRolesMatrix(rmx);
+          const current = options?.currentUser || getStoredUser();
+          if (current && Array.isArray(rmx)) {
+            const entry = rmx.find((r: any) => r.role === current.role);
+            if (entry?.modules) setAllowedModules(entry.modules);
+          }
+        } else if (tab === 'consumers') {
+          const q = options?.consumerSearch;
+          const cons = await safeFetch(`/consumers${q ? `?search=${encodeURIComponent(q)}` : ''}`, []);
+          setConsumers(cons);
+        } else if (tab === 'leads') {
+          const [lds, emps] = await Promise.all([
+            safeFetch('/leads', []),
+            employees.length > 0 && !options?.force ? Promise.resolve(employees) : safeFetch('/access/employees', []),
+          ]);
+          setLeads(lds);
+          setEmployees(emps);
+        } else if (tab === 'surveys') {
+          const [srvs, prjs] = await Promise.all([safeFetch('/surveys', []), safeFetch('/projects', [])]);
+          setSurveys(srvs);
+          setProjects(prjs);
+        } else if (tab === 'calculator') {
+          const [dsns, prjs] = await Promise.all([safeFetch('/solar-calculator/designs', []), safeFetch('/projects', [])]);
+          setDesigns(dsns);
+          setProjects(prjs);
+        } else if (tab === 'quotations' || tab === 'orders') {
+          const [qts, ords, prjs] = await Promise.all([
+            safeFetch('/quotations', []),
+            safeFetch('/orders', []),
+            safeFetch('/projects', []),
+          ]);
+          setQuotations(qts);
+          setOrders(ords);
+          setProjects(prjs);
+        } else if (tab === 'installations') {
+          const [insts, prjs] = await Promise.all([safeFetch('/installations', []), safeFetch('/projects', [])]);
+          setInstallations(insts);
+          setProjects(prjs);
+        } else if (tab === 'inventory') {
+          const [prods, whs, sups, low, pos, sers, prjs] = await Promise.all([
+            safeFetch('/inventory/products', []),
+            safeFetch('/inventory/warehouses', []),
+            safeFetch('/inventory/suppliers', []),
+            safeFetch('/inventory/low-stock', []),
+            safeFetch('/inventory/purchase-orders', []),
+            safeFetch('/inventory/serials', []),
+            projects.length > 0 && !options?.force ? Promise.resolve(projects) : safeFetch('/projects', []),
+          ]);
+          setProducts(prods);
+          setWarehouses(whs);
+          setSuppliers(sups);
+          setLowStock(low);
+          setPurchaseOrders(pos);
+          setSerials(sers);
+          setProjects(prjs);
+        } else if (tab === 'finance') {
+          const [fin, prjs] = await Promise.all([safeFetch('/finance/summary', null), safeFetch('/projects', [])]);
+          setFinance(fin);
+          setProjects(prjs);
+        } else if (tab === 'subsidies') {
+          const [sch, subA, prjs] = await Promise.all([
+            safeFetch('/subsidies/schemes', []),
+            safeFetch('/subsidies/applications', []),
+            safeFetch('/projects', []),
+          ]);
+          setSchemes(sch);
+          setSubsidyApps(subA);
+          setProjects(prjs);
+        } else if (tab === 'service') {
+          const [tkts, wrns, amcs, cons, prjs] = await Promise.all([
+            safeFetch('/service/tickets', []),
+            safeFetch('/service/warranties', []),
+            safeFetch('/service/amc', []),
+            consumers.length > 0 && !options?.force ? Promise.resolve(consumers) : safeFetch('/consumers', []),
+            projects.length > 0 && !options?.force ? Promise.resolve(projects) : safeFetch('/projects', []),
+          ]);
+          setTickets(tkts);
+          setWarranties(wrns);
+          setAmcContracts(amcs);
+          setConsumers(cons);
+          setProjects(prjs);
+        } else if (tab === 'employees') {
+          const [emps, brs] = await Promise.all([safeFetch('/access/employees', []), safeFetch('/access/branches', [])]);
+          setEmployees(emps);
+          setBranches(brs);
+        } else if (tab === 'reports') {
+          const anl = await safeFetch('/reports/analytics', null);
+          setAnalytics(anl);
+        } else if (tab === 'settings') {
+          const [rmx, aud] = await Promise.all([
+            rolesMatrix.length > 0 ? Promise.resolve(rolesMatrix) : safeFetch<any[]>('/access/roles-matrix', []),
+            safeFetch('/access/audit-logs', []),
+          ]);
+          setRolesMatrix(rmx);
+          setAuditLogs(aud);
+        }
+        loadedTabsRef.current.add(tab);
+      } finally {
+        setTabLoading(false);
+      }
+    },
+    [consumers.length, employees.length, projects.length, rolesMatrix],
+  );
 
   useEffect(() => {
     const stored = getStoredUser();
@@ -159,8 +187,22 @@ export default function DashboardPage() {
       return;
     }
     setUser(stored);
-    loadAll();
+    loadForTab('overview', { force: true, currentUser: stored });
   }, []);
+
+  function handleSelectTab(tab: string) {
+    setActiveTab(tab);
+    loadForTab(tab);
+  }
+
+  function reloadCurrentTab(consumerSearch?: string) {
+    loadedTabsRef.current.delete('overview');
+    loadedTabsRef.current.delete(activeTab);
+    loadForTab(activeTab, { force: true, consumerSearch });
+    if (activeTab !== 'overview') {
+      safeFetch('/reports/overview', null).then((ov) => ov && setOverview(ov));
+    }
+  }
 
   if (!user) {
     return <div className="p-8 text-sm text-stone-500">Redirecting to Solar Planner sign-in...</div>;
@@ -172,7 +214,7 @@ export default function DashboardPage() {
     <div className="min-h-screen flex">
       <Sidebar
         activeTab={activeTab}
-        onSelect={setActiveTab}
+        onSelect={handleSelectTab}
         allowedModules={allowedModules}
         user={user}
         onLogout={() => {
@@ -184,9 +226,11 @@ export default function DashboardPage() {
       <div className="flex-1 flex flex-col min-w-0">
         <header className="bg-white/75 backdrop-blur-md border-b border-rose-200/70 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg font-bold text-slate-900 flex items-center gap-1.5">
+            <h1 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <span>{currentNav?.label}</span>
-              <Flower2 className="w-4 h-4 text-rose-400" />
+              {tabLoading && (
+                <span className="badge bg-rose-100 text-rose-700 text-[10px]">Syncing...</span>
+              )}
             </h1>
             <p className="text-xs text-stone-500">
               Centralized Solar Business Management · One Consumer ID → Multiple Projects → Complete History
@@ -203,10 +247,10 @@ export default function DashboardPage() {
         </header>
 
         <main className="p-6 flex-1 overflow-y-auto">
-          {activeTab === 'overview' && <OverviewTab overview={overview} onNavigate={setActiveTab} />}
+          {activeTab === 'overview' && <OverviewTab overview={overview} onNavigate={handleSelectTab} />}
           {activeTab === 'api-architecture' && <ApiArchitectureView />}
           {activeTab === 'consumers' && (
-            <ConsumersTab consumers={consumers} onReload={(q) => loadAll(q)} />
+            <ConsumersTab consumers={consumers} onReload={(q) => reloadCurrentTab(q)} />
           )}
           {(activeTab === 'leads' || activeTab === 'surveys') && (
             <LeadsAndSurveysTab
@@ -215,11 +259,11 @@ export default function DashboardPage() {
               surveys={surveys}
               projects={projects}
               employees={employees}
-              onReload={() => loadAll()}
+              onReload={() => reloadCurrentTab()}
             />
           )}
           {activeTab === 'calculator' && (
-            <CalculatorTab projects={projects} designs={designs} onReload={() => loadAll()} />
+            <CalculatorTab projects={projects} designs={designs} onReload={() => reloadCurrentTab()} />
           )}
           {(activeTab === 'quotations' || activeTab === 'orders') && (
             <CommercialTab
@@ -227,7 +271,7 @@ export default function DashboardPage() {
               projects={projects}
               quotations={quotations}
               orders={orders}
-              onReload={() => loadAll()}
+              onReload={() => reloadCurrentTab()}
             />
           )}
           {(activeTab === 'installations' || activeTab === 'inventory') && (
@@ -241,7 +285,7 @@ export default function DashboardPage() {
               lowStock={lowStock}
               purchaseOrders={purchaseOrders}
               serials={serials}
-              onReload={() => loadAll()}
+              onReload={() => reloadCurrentTab()}
             />
           )}
           {(activeTab === 'finance' || activeTab === 'subsidies') && (
@@ -251,7 +295,7 @@ export default function DashboardPage() {
               finance={finance}
               schemes={schemes}
               subsidyApps={subsidyApps}
-              onReload={() => loadAll()}
+              onReload={() => reloadCurrentTab()}
             />
           )}
           {(activeTab === 'service' ||
@@ -270,7 +314,7 @@ export default function DashboardPage() {
               analytics={analytics}
               rolesMatrix={rolesMatrix}
               auditLogs={auditLogs}
-              onReload={() => loadAll()}
+              onReload={() => reloadCurrentTab()}
             />
           )}
         </main>

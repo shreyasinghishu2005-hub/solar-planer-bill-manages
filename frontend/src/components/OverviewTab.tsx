@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Users, FolderKanban, IndianRupee, Wrench, Bell, ArrowRight, Flower2, Network } from 'lucide-react';
+import { Users, FolderKanban, IndianRupee, Wrench, Bell, ArrowRight, Network } from 'lucide-react';
 import { formatInr } from '@/lib/api';
 
 const JOURNEY_STAGES = [
@@ -88,8 +88,8 @@ export default function OverviewTab({
 
       <div className="card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h3 className="font-bold text-slate-900 flex items-center gap-1.5">
-            <Flower2 className="w-4 h-4 text-rose-500" /> 9-Stage Consumer Journey & Project Workflow
+          <h3 className="font-bold text-slate-900">
+            9-Stage Consumer Journey & Project Workflow
           </h3>
           <button
             onClick={() => onNavigate('api-architecture')}

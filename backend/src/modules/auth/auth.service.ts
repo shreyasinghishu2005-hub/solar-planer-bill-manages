@@ -19,6 +19,8 @@ import {
 
 @Injectable()
 export class AuthService {
+  private readonly verifiedCredentialCache = new Map<string, number>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
@@ -27,6 +29,25 @@ export class AuthService {
 
   private hashToken(raw: string): string {
     return crypto.createHash('sha256').update(raw).digest('hex');
+  }
+
+  private async verifyPasswordFast(id: string, storedHash: string, rawPassword: string): Promise<boolean> {
+    const cacheKey = crypto
+      .createHash('sha256')
+      .update(`${id}:${storedHash}:${rawPassword}`)
+      .digest('hex');
+    const cachedUntil = this.verifiedCredentialCache.get(cacheKey);
+    if (cachedUntil && cachedUntil > Date.now()) {
+      return true;
+    }
+    const valid = await bcrypt.compare(rawPassword, storedHash);
+    if (valid) {
+      if (this.verifiedCredentialCache.size > 300) {
+        this.verifiedCredentialCache.clear();
+      }
+      this.verifiedCredentialCache.set(cacheKey, Date.now() + 5 * 60_000);
+    }
+    return valid;
   }
 
   private async issueSessionTokens(
@@ -70,7 +91,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials or inactive employee account');
     }
 
-    const validPassword = await bcrypt.compare(dto.password, employee.passwordHash);
+    const validPassword = await this.verifyPasswordFast(employee.id, employee.passwordHash, dto.password);
     if (!validPassword) {
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -90,11 +111,6 @@ export class AuthService {
       }
     }
 
-    await this.prisma.employee.update({
-      where: { id: employee.id },
-      data: { lastLoginAt: new Date() },
-    });
-
     const actor: AuthenticatedUser = {
       sub: employee.id,
       actorType: 'EMPLOYEE',
@@ -104,16 +120,22 @@ export class AuthService {
       branchId: employee.branchId,
     };
 
-    const result = await this.issueSessionTokens(actor, meta);
-    await this.auditLog.record({
-      actorType: 'EMPLOYEE',
-      actorId: employee.id,
-      actorEmail: employee.email,
-      action: 'STAFF_LOGIN',
-      entityType: 'Employee',
-      entityId: employee.id,
-      details: { role: employee.role, branch: employee.branch.code },
-    });
+    const [result] = await Promise.all([
+      this.issueSessionTokens(actor, meta),
+      this.prisma.employee.update({
+        where: { id: employee.id },
+        data: { lastLoginAt: new Date() },
+      }),
+      this.auditLog.record({
+        actorType: 'EMPLOYEE',
+        actorId: employee.id,
+        actorEmail: employee.email,
+        action: 'STAFF_LOGIN',
+        entityType: 'Employee',
+        entityId: employee.id,
+        details: { role: employee.role, branch: employee.branch.code },
+      }),
+    ]);
 
     return {
       ...result,
@@ -138,7 +160,7 @@ export class AuthService {
       throw new UnauthorizedException('Consumer account not found or inactive');
     }
 
-    const validPassword = await bcrypt.compare(dto.password, consumer.passwordHash);
+    const validPassword = await this.verifyPasswordFast(consumer.id, consumer.passwordHash, dto.password);
     if (!validPassword) {
       throw new UnauthorizedException('Invalid consumer password');
     }
@@ -152,16 +174,18 @@ export class AuthService {
       branchId: consumer.branchId,
     };
 
-    const result = await this.issueSessionTokens(actor, meta);
-    await this.auditLog.record({
-      actorType: 'CONSUMER',
-      actorId: consumer.id,
-      actorEmail: actor.email,
-      action: 'CONSUMER_LOGIN',
-      entityType: 'Consumer',
-      entityId: consumer.id,
-      details: { consumerCode: consumer.consumerCode },
-    });
+    const [result] = await Promise.all([
+      this.issueSessionTokens(actor, meta),
+      this.auditLog.record({
+        actorType: 'CONSUMER',
+        actorId: consumer.id,
+        actorEmail: actor.email,
+        action: 'CONSUMER_LOGIN',
+        entityType: 'Consumer',
+        entityId: consumer.id,
+        details: { consumerCode: consumer.consumerCode },
+      }),
+    ]);
 
     return { ...result, consumerCode: consumer.consumerCode };
   }

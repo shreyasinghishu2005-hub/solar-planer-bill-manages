@@ -13,7 +13,6 @@ import {
   Wrench,
   CheckCircle2,
   Activity,
-  Flower2,
   Network,
 } from 'lucide-react';
 import {
@@ -109,8 +108,8 @@ export default function ConsumerPortalPage() {
             <Sun className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="font-bold text-lg text-slate-900 flex items-center gap-1.5">
-              Solar Planner — Consumer Portal <Flower2 className="w-4 h-4 text-rose-500" />
+            <h1 className="font-bold text-lg text-slate-900">
+              Solar Planner — Consumer Portal
             </h1>
             <p className="text-xs text-stone-500">
               {data.name} · Consumer ID: <span className="text-rose-700 font-semibold">{data.consumerCode}</span>

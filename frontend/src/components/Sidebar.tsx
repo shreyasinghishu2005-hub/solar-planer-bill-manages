@@ -19,7 +19,6 @@ import {
   Settings,
   Sun,
   LogOut,
-  Flower2,
   Network,
 } from 'lucide-react';
 import { StoredSessionUser } from '@/lib/api';
@@ -72,10 +71,8 @@ export default function Sidebar({ activeTab, onSelect, allowedModules, user, onL
           <Sun className="w-5 h-5" />
         </div>
         <div>
-          <div className="font-bold text-sm text-slate-900 tracking-tight flex items-center gap-1">
-            Solar Planner <Flower2 className="w-3.5 h-3.5 text-rose-500" />
-          </div>
-          <div className="text-[11px] text-rose-700 font-medium">Solar ERP + Botanical UI</div>
+          <div className="font-bold text-sm text-slate-900 tracking-tight">Solar Planner</div>
+          <div className="text-[11px] text-rose-700 font-medium">Solar ERP + Billing</div>
         </div>
       </div>
 

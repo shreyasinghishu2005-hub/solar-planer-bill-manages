@@ -14,35 +14,11 @@ body {
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
-@keyframes petal-drift {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(8px) rotate(6deg);
-  }
-}
-
-.animate-petal-drift {
-  animation: petal-drift 7s ease-in-out infinite;
-}
-
-.animate-petal-slow {
-  animation: petal-drift 10s ease-in-out infinite reverse;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-petal-drift,
-  .animate-petal-slow {
-    animation: none;
-  }
-}
-
 @layer components {
   .card {
     @apply bg-white/85 backdrop-blur-md border border-rose-200/60 rounded-2xl shadow-[0_6px_24px_-6px_rgba(244,114,182,0.10),0_2px_10px_rgba(15,23,42,0.03)];
   }
-  .floral-glass {
+  .pastel-glass {
     @apply bg-gradient-to-br from-white/90 via-rose-50/50 to-violet-50/45 backdrop-blur-md border border-rose-200/70 rounded-2xl shadow-[0_8px_28px_-8px_rgba(236,72,153,0.14)];
   }
   .btn-primary {

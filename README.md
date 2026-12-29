@@ -88,15 +88,15 @@ solar-planer-bill-manages/
 │           ├── reports/                        # Executive analytics across all 6 domains
 │           ├── monitoring/                     # Live/simulated solar generation inverter hook
 │           └── portal/                         # Consumer-isolated portal API
-└── frontend/                                   # Next.js + Tailwind CSS Sakura Botanical UI
+└── frontend/                                   # Next.js + Tailwind CSS Pastel Solar UI
     ├── package.json
     └── src/
         ├── app/
         │   ├── page.tsx                        # Main ERP + CRM workspace (16 modules)
-        │   ├── login/page.tsx                  # Split Sakura Botanical & Consumer Portal sign-in
+        │   ├── login/page.tsx                  # Split Pastel Solar & Consumer Portal sign-in
         │   ├── portal/page.tsx                 # Isolated Consumer Portal
         │   └── architecture/page.tsx           # Interactive REST API Architecture Explorer
-        ├── components/                         # FloralBackdrop, ApiArchitectureView & all ERP tabs
+        ├── components/                         # SolarBackdrop, ApiArchitectureView & all ERP tabs
         └── lib/                                # Typed API client, auth context & formatters
 ```
 

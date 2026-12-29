@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Sun, ShieldCheck, UserCheck, KeyRound, Flower2, Sparkles, Network } from 'lucide-react';
+import { Sun, ShieldCheck, UserCheck, KeyRound, Zap, Network } from 'lucide-react';
 import { apiRequest, saveSession } from '@/lib/api';
 
 const STAFF_PRESETS = [
@@ -27,18 +27,28 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    router.prefetch('/');
+    router.prefetch('/portal');
+    router.prefetch('/architecture');
+  }, [router]);
+
+  async function performLogin(
+    targetMode: 'STAFF' | 'CONSUMER',
+    id: string,
+    pass: string,
+    mfa?: string,
+  ) {
     setError('');
     setLoading(true);
     try {
-      if (mode === 'STAFF') {
+      if (targetMode === 'STAFF') {
         const res = await apiRequest<any>('/auth/login', {
           method: 'POST',
           body: JSON.stringify({
-            email: identifier,
-            password,
-            ...(mfaCode ? { mfaCode } : {}),
+            email: id,
+            password: pass,
+            ...(mfa ? { mfaCode: mfa } : {}),
           }),
         });
         if (res.mfaRequired) {
@@ -52,47 +62,41 @@ export default function LoginPage() {
       } else {
         const res = await apiRequest<any>('/auth/consumer-login', {
           method: 'POST',
-          body: JSON.stringify({ identifier, password }),
+          body: JSON.stringify({ identifier: id, password: pass }),
         });
         saveSession(res.accessToken, res.refreshToken, res.user);
         router.push('/portal');
       }
     } catch (err: any) {
       setError(err.message || 'Sign-in failed');
-    } finally {
       setLoading(false);
     }
   }
 
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await performLogin(mode, identifier, password, mfaCode);
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl grid md:grid-cols-2 bg-white/85 backdrop-blur-xl rounded-3xl overflow-hidden shadow-[0_20px_50px_-12px_rgba(244,114,182,0.22)] border border-rose-200/80">
-        {/* Left Side: Sakura & Sunlit Botanical Garden Side */}
+      <div className="w-full max-w-4xl grid md:grid-cols-2 bg-white/85 backdrop-blur-xl rounded-3xl overflow-hidden shadow-[0_20px_50px_-12px_rgba(244,114,182,0.20)] border border-rose-200/80">
+        {/* Left Side: Clean Pastel Solar Brand & Instant Access Panel */}
         <div className="relative bg-gradient-to-br from-rose-100/85 via-pink-50/90 to-violet-100/80 text-slate-800 p-8 flex flex-col justify-between border-b md:border-b-0 md:border-r border-rose-200/70 overflow-hidden">
           <svg
             aria-hidden="true"
             viewBox="0 0 220 220"
-            className="absolute -bottom-8 -right-8 w-48 h-48 opacity-45 pointer-events-none"
+            className="absolute -bottom-10 -right-10 w-52 h-52 opacity-40 pointer-events-none"
           >
-            {[0, 72, 144, 216, 288].map((a) => (
-              <g key={a} transform={`translate(130 130) rotate(${a})`}>
-                <path
-                  d="M0,-8 C-18,-28 -22,-58 0,-68 C22,-58 18,-28 0,-8 Z"
-                  fill="#fbcfe8"
-                  stroke="#ec4899"
-                  strokeOpacity="0.4"
-                />
-              </g>
-            ))}
-            <circle cx="130" cy="130" r="10" fill="#fef3c7" stroke="#f59e0b" strokeOpacity="0.5" />
-            <path d="M25,190 C60,150 95,140 120,130" fill="none" stroke="#10b981" strokeOpacity="0.35" strokeWidth="3" />
+            <circle cx="145" cy="145" r="34" fill="#fef3c7" stroke="#f59e0b" strokeOpacity="0.45" />
+            <circle cx="145" cy="145" r="62" fill="none" stroke="#ec4899" strokeOpacity="0.3" strokeDasharray="4 6" />
+            <circle cx="145" cy="145" r="92" fill="none" stroke="#8b5cf6" strokeOpacity="0.25" />
           </svg>
 
           <div className="relative z-10">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/90 border border-rose-200 px-3 py-1 text-rose-700 text-xs font-semibold shadow-sm">
               <Sun className="w-4 h-4 text-amber-500" />
-              <span>SOLAR ERP + BILLING</span>
-              <Flower2 className="w-3.5 h-3.5 text-rose-500" />
+              <span>SOLAR ERP + BILLING SYSTEM</span>
             </div>
             <h1 className="text-3xl font-bold mt-4 tracking-tight text-slate-900">Solar Planner</h1>
             <p className="text-slate-700 text-sm mt-2 leading-relaxed">
@@ -109,13 +113,14 @@ export default function LoginPage() {
           <div className="relative z-10 space-y-3 mt-8">
             <div className="rounded-2xl bg-white/85 backdrop-blur border border-rose-200/80 p-3.5 text-xs shadow-sm">
               <div className="font-semibold text-slate-800 mb-2 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-rose-500" /> Quick Staff Role Presets
+                <Zap className="w-3.5 h-3.5 text-amber-500" /> Instant One-Click Staff Sign In
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {STAFF_PRESETS.map((p) => (
                   <button
                     key={p.email}
                     type="button"
+                    disabled={loading}
                     onClick={() => {
                       setMode('STAFF');
                       setIdentifier(p.email);
@@ -123,6 +128,7 @@ export default function LoginPage() {
                       setMfaCode(p.mfa || '');
                       setMfaRequired(Boolean(p.mfa));
                       setMfaHint(p.mfa || null);
+                      performLogin('STAFF', p.email, p.pass, p.mfa);
                     }}
                     className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${p.pill}`}
                   >
@@ -137,15 +143,17 @@ export default function LoginPage() {
                 <div className="font-semibold text-emerald-900 mb-1">Consumer Portal Demo</div>
                 <button
                   type="button"
+                  disabled={loading}
                   onClick={() => {
                     setMode('CONSUMER');
                     setIdentifier('CON-2026-0001');
                     setPassword('Solar@123');
                     setMfaRequired(false);
+                    performLogin('CONSUMER', 'CON-2026-0001', 'Solar@123');
                   }}
                   className="rounded-full bg-emerald-100 text-emerald-900 hover:bg-emerald-200 px-3 py-1 text-[11px] font-semibold transition"
                 >
-                  Use Rajesh Sharma (CON-2026-0001)
+                  Open Rajesh Sharma (CON-2026-0001)
                 </button>
               </div>
               <Link
@@ -158,7 +166,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Right Side: Lovely Creamy Pearl Sign-In Panel */}
+        {/* Right Side: Clean Creamy Pearl Sign-In Panel */}
         <div className="p-8 flex flex-col justify-center bg-white/90 backdrop-blur-md">
           <div className="flex rounded-2xl bg-rose-50/80 p-1 mb-6 border border-rose-200/70">
             <button
@@ -249,7 +257,7 @@ export default function LoginPage() {
             )}
 
             <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
-              {loading ? 'Authenticating...' : 'Sign In to Solar Planner'}
+              {loading ? 'Signing In...' : 'Sign In to Solar Planner'}
             </button>
           </form>
         </div>

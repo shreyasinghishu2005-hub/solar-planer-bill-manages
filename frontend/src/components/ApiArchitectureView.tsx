@@ -6,7 +6,6 @@ import {
   Copy,
   Database,
   ExternalLink,
-  Flower2,
   FolderTree,
   Layers,
   Lock,
@@ -14,6 +13,7 @@ import {
   Server,
   ShieldCheck,
   Sparkles,
+  Sun,
   Workflow,
 } from 'lucide-react';
 
@@ -608,12 +608,12 @@ export default function ApiArchitectureView() {
 
   return (
     <div className="space-y-6">
-      {/* Split Sakura & Lovely Hero Header */}
+      {/* Split Pastel Solar Hero Header */}
       <div className="grid lg:grid-cols-12 rounded-3xl overflow-hidden border border-rose-200/80 shadow-[0_12px_36px_-10px_rgba(244,114,182,0.18)] bg-white/85 backdrop-blur-md">
         <div className="lg:col-span-5 bg-gradient-to-br from-rose-100/85 via-pink-50/90 to-violet-100/80 p-6 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-rose-200/70 relative overflow-hidden">
           <div className="relative z-10 space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/90 border border-rose-200 px-3 py-1 text-[11px] font-semibold text-rose-700 shadow-sm">
-              <Flower2 className="w-3.5 h-3.5 text-rose-500" /> Sakura Botanical API Blueprint
+              <Sun className="w-3.5 h-3.5 text-amber-500" /> Solar Planner API Blueprint
             </div>
             <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
               Solar Planner REST API Architecture
@@ -759,14 +759,14 @@ Accept: application/json`}
         </div>
       )}
 
-      {/* SECTION: COMPLETE ENDPOINT EXPLORER (TWO-SIDED BOTANICAL + LOVELY PANEL) */}
+      {/* SECTION: COMPLETE ENDPOINT EXPLORER (TWO-SIDED PASTEL PANEL) */}
       {section === 'endpoints' && (
         <div className="grid lg:grid-cols-12 gap-5 items-start">
-          {/* Left Side: Floral Module Directory */}
+          {/* Left Side: Module Directory */}
           <div className="lg:col-span-4 rounded-2xl bg-gradient-to-b from-rose-50/90 via-pink-50/75 to-violet-50/85 border border-rose-200/80 p-4 space-y-3 shadow-sm">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-rose-800 flex items-center gap-1.5">
-                <Flower2 className="w-3.5 h-3.5 text-rose-500" /> Modules (A–P)
+                <Layers className="w-3.5 h-3.5 text-rose-500" /> Modules (A–P)
               </h3>
               <span className="badge bg-white/90 text-rose-700 border border-rose-200">
                 {totalEndpoints} routes
