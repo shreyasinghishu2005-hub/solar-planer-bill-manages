@@ -37,26 +37,86 @@ describe('Task 6: Installations, Finance, Subsidies, Service, Reports & Consumer
   });
 
   it('records payment, generates GST invoice automatically, and updates project profitability', async () => {
-    const projectsRes = await request(app.getHttpServer())
-      .get('/api/projects')
+    const lead = await request(app.getHttpServer())
+      .post('/api/leads/public-enquiry')
+      .send({
+        source: 'WEBSITE',
+        consumerName: 'Rajesh Sharma Finance Test',
+        mobile: '9876543210',
+        city: 'Bengaluru',
+        consumerType: 'RESIDENTIAL',
+        monthlyBill: 5000,
+        estimatedKw: 5,
+      })
+      .expect(201);
+
+    const conv = await request(app.getHttpServer())
+      .post(`/api/leads/${lead.body.id}/convert`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .expect(200);
-    const project2 = projectsRes.body.find((p: { projectCode: string }) => p.projectCode === 'PRJ-2026-0003');
+      .send({
+        state: 'Karnataka',
+        district: 'Bengaluru Urban',
+        pinCode: '560102',
+        fullAddress: '114 HSR Layout',
+        systemType: 'ON_GRID',
+      })
+      .expect(201);
+
+    const testProjectId = conv.body.project.id;
+
+    const quote = await request(app.getHttpServer())
+      .post('/api/quotations')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        projectId: testProjectId,
+        panelBrand: 'Waaree',
+        panelSpecs: '545Wp',
+        panelWattageWp: 545,
+        panelQuantity: 10,
+        inverterBrand: 'Sungrow 5kW',
+        inverterCapacityKw: 5,
+        mountingStructure: 'HDG RCC',
+        cablesAndProtection: 'ACDB/DCDB',
+        subtotalEquipment: 200000,
+        installationCharge: 20000,
+        transportCharge: 5000,
+        gstRatePercent: 10,
+        estimatedSubsidy: 78000,
+        advanceAmount: 75000,
+        validUntil: '2027-02-01',
+        termsAndConditions: 'Standard',
+      })
+      .expect(201);
 
     const payRes = await request(app.getHttpServer())
       .post('/api/finance/payments')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
-        projectId: project2.id,
-        paymentType: 'INSTALLMENT',
-        amount: 250000,
+        projectId: testProjectId,
+        paymentType: 'ADVANCE',
+        amount: 75000,
         paymentMethod: 'UPI',
-        notes: 'Milestone equipment installment',
+        notes: 'Booking advance',
       })
       .expect(201);
 
     expect(payRes.body.invoice.invoiceNumber).toBeDefined();
     expect(payRes.body.projectPaymentStatus).toBe('PARTIALLY_PAID');
+
+    const remaining = quote.body.totalProjectCost - 75000;
+    const finalPayRes = await request(app.getHttpServer())
+      .post('/api/finance/payments')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        projectId: testProjectId,
+        paymentType: 'FINAL',
+        amount: remaining,
+        paymentMethod: 'BANK_TRANSFER',
+        notes: 'Final settlement',
+      })
+      .expect(201);
+
+    expect(finalPayRes.body.projectPaymentStatus).toBe('PAID');
 
     const financeSummary = await request(app.getHttpServer())
       .get('/api/finance/summary')

@@ -156,3 +156,58 @@ solar-planer-bill-manages/
 | **Task 6** | Installations, Payments/Invoices/Profit, Subsidies, Service/AMC, Reports & Portal | `main` |
 | **Task 7** | Next.js + Tailwind Admin/Employee Dashboard (15 modules) & Consumer Portal | `main` |
 | **Task 8** | Localhost runner, full automated verification & final documentation | `main` |
+
+---
+
+## 6. Localhost Quick Start & Demo Credentials
+
+### One-Command Launch (Windows PowerShell)
+```powershell
+cd solar-planer-bill-manages
+.\run_localhost.ps1
+```
+
+### Manual Start (Two Terminals)
+```powershell
+# Terminal 1 — NestJS + Prisma Backend (http://127.0.0.1:4000)
+cd backend
+npm install
+npm run prisma:generate
+npm run prisma:push
+npm run prisma:seed
+npm run build
+npm run start
+
+# Terminal 2 — Next.js Frontend (http://127.0.0.1:3000)
+cd frontend
+npm install
+npm run build
+npm run start
+```
+
+### Endpoints
+- **Admin & Employee Dashboard**: `http://127.0.0.1:3000`
+- **Unified Login**: `http://127.0.0.1:3000/login`
+- **Isolated Consumer Portal**: `http://127.0.0.1:3000/portal`
+- **Swagger REST API Docs**: `http://127.0.0.1:4000/api/docs`
+- **Health Check**: `http://127.0.0.1:4000/api/health`
+
+### Seeded Demo Accounts
+| Portal / Role | Identifier / Email | Password | MFA Code |
+| :--- | :--- | :--- | :--- |
+| **Admin** | `admin@solarplanner.local` | `Admin@123` | — |
+| **Super Admin** | `superadmin@solarplanner.local` | `Admin@123` | `654321` |
+| **Sales Manager** | `salesmgr@solarplanner.local` | `Admin@123` | — |
+| **Sales Executive** | `salesexec@solarplanner.local` | `Admin@123` | — |
+| **Survey Engineer** | `survey@solarplanner.local` | `Admin@123` | — |
+| **Project Manager** | `pm@solarplanner.local` | `Admin@123` | — |
+| **Installation Team** | `installer@solarplanner.local` | `Admin@123` | — |
+| **Accountant** | `accounts@solarplanner.local` | `Admin@123` | `654321` |
+| **Service Manager** | `service@solarplanner.local` | `Admin@123` | — |
+| **Consumer Portal** | `CON-2026-0001` (or `consumer@solarplanner.local`) | `Solar@123` | — |
+
+### Automated Verification
+```powershell
+cd backend && npm test
+cd frontend && npm run build
+```
