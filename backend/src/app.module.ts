@@ -13,6 +13,13 @@ import { SolarCalculatorModule } from './modules/solar-calculator/solar-calculat
 import { QuotationsModule } from './modules/quotations/quotations.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
+import { ProjectsInstallationsModule } from './modules/projects-installations/projects-installations.module';
+import { FinanceModule } from './modules/finance/finance.module';
+import { SubsidiesModule } from './modules/subsidies/subsidies.module';
+import { ServiceWarrantyModule } from './modules/service-warranty/service-warranty.module';
+import { ReportsModule } from './modules/reports/reports.module';
+import { MonitoringModule } from './modules/monitoring/monitoring.module';
+import { PortalModule } from './modules/portal/portal.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -28,6 +35,13 @@ import { HealthController } from './health.controller';
     QuotationsModule,
     OrdersModule,
     InventoryModule,
+    ProjectsInstallationsModule,
+    FinanceModule,
+    SubsidiesModule,
+    ServiceWarrantyModule,
+    ReportsModule,
+    MonitoringModule,
+    PortalModule,
   ],
   controllers: [HealthController],
   providers: [
