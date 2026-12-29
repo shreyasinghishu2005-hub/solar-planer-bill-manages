@@ -178,7 +178,7 @@ export default function ConsumersTab({
       </div>
 
       {statusMsg && (
-        <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
+        <div className="rounded-md bg-blue-50 border border-blue-200 px-3 py-2 text-xs text-blue-900">
           {statusMsg}
         </div>
       )}
@@ -256,11 +256,11 @@ export default function ConsumersTab({
                     <tr
                       key={c.id}
                       onClick={() => openProfile(c.id)}
-                      className={`cursor-pointer hover:bg-amber-50/50 transition ${
-                        selected?.id === c.id ? 'bg-amber-50' : ''
+                      className={`cursor-pointer hover:bg-blue-50/50 transition ${
+                        selected?.id === c.id ? 'bg-blue-50' : ''
                       }`}
                     >
-                      <td className="p-3 font-bold text-sky-700">{c.consumerCode}</td>
+                      <td className="p-3 font-bold text-blue-700">{c.consumerCode}</td>
                       <td className="p-3">
                         <div className="font-semibold text-slate-900">{c.name}</div>
                         <div className="text-slate-500">{c.mobile} · {c.city} ({c.consumerType})</div>
@@ -284,7 +284,7 @@ export default function ConsumersTab({
           <div className="lg:col-span-7 card p-5 space-y-5 max-h-[82vh] overflow-y-auto">
             <div className="flex items-start justify-between border-b pb-3">
               <div>
-                <div className="text-xs font-bold text-sky-700">{selected.consumerCode} · {selected.consumerType}</div>
+                <div className="text-xs font-bold text-blue-700">{selected.consumerCode} · {selected.consumerType}</div>
                 <h3 className="text-lg font-bold text-slate-900">{selected.name}</h3>
                 <p className="text-xs text-slate-600">
                   {selected.mobile} · {selected.email || 'No email'} · {selected.fullAddress}, {selected.city}
@@ -315,7 +315,7 @@ export default function ConsumersTab({
                       </div>
                     </div>
                     <div className="text-right space-y-1">
-                      <span className="badge bg-amber-100 text-amber-800 block">{p.status}</span>
+                      <span className="badge bg-blue-50 text-blue-800 border border-blue-200 block">{p.status}</span>
                       <span className="badge bg-slate-100 text-slate-700 block">{p.paymentStatus}</span>
                     </div>
                   </div>
@@ -326,7 +326,7 @@ export default function ConsumersTab({
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="rounded-lg border border-slate-200 p-3 space-y-2">
                 <h4 className="font-bold text-xs text-slate-700 flex items-center gap-1.5">
-                  <FileUp className="w-3.5 h-3.5 text-sky-600" /> Consumer Documents ({selected.documents?.length || 0})
+                  <FileUp className="w-3.5 h-3.5 text-blue-700" /> Consumer Documents ({selected.documents?.length || 0})
                 </h4>
                 <div className="flex gap-2">
                   <select className="input-field text-xs py-1" value={docType} onChange={(e) => setDocType(e.target.value)}>
@@ -346,7 +346,7 @@ export default function ConsumersTab({
                       <span className="truncate">{d.documentType}: {d.fileName}</span>
                       <button
                         onClick={() => downloadProtectedFile(`/consumers/documents/${d.id}/download`, d.fileName)}
-                        className="text-sky-700 underline ml-2 shrink-0"
+                        className="text-blue-700 underline ml-2 shrink-0"
                       >
                         Download
                       </button>
@@ -385,10 +385,10 @@ export default function ConsumersTab({
               </h4>
               <div className="space-y-2 text-xs max-h-56 overflow-y-auto pr-1">
                 {(selected.timeline || []).map((t: any, idx: number) => (
-                  <div key={idx} className="flex gap-3 border-l-2 border-amber-400 pl-3 py-0.5">
+                  <div key={idx} className="flex gap-3 border-l-2 border-blue-600 pl-3 py-0.5">
                     <div className="flex-1">
-                      <div className="font-semibold text-slate-900">
-                        <span className="text-[10px] text-amber-700 mr-1.5">[{t.module}]</span>
+                      <div className="font-semibold text-zinc-900">
+                        <span className="text-[10px] text-blue-700 mr-1.5">[{t.module}]</span>
                         {t.title}
                       </div>
                       <div className="text-slate-600">{t.detail}</div>

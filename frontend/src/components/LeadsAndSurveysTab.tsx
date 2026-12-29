@@ -119,7 +119,7 @@ export default function LeadsAndSurveysTab({
         {msg && <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">{msg}</div>}
         <form onSubmit={createLead} className="card p-5 space-y-3">
           <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
-            <Sparkles className="w-4 h-4 text-amber-500" /> Capture New Lead (Auto AI Scoring & Duplicate Consumer Match)
+            <Sparkles className="w-4 h-4 text-blue-700" /> Capture New Lead (Auto AI Scoring & Duplicate Consumer Match)
           </h3>
           <div className="grid sm:grid-cols-4 gap-3 text-xs">
             <select className="input-field" value={leadForm.source} onChange={(e) => setLeadForm({ ...leadForm, source: e.target.value })}>
@@ -159,13 +159,13 @@ export default function LeadsAndSurveysTab({
             <tbody className="divide-y divide-slate-100">
               {leads.map((l) => (
                 <tr key={l.id}>
-                  <td className="p-3 font-bold text-sky-700">{l.leadCode}</td>
+                  <td className="p-3 font-bold text-blue-700">{l.leadCode}</td>
                   <td className="p-3">
                     <div className="font-semibold text-slate-900">{l.consumerName} ({l.source})</div>
                     <div className="text-slate-500">{l.mobile} · {l.city} · Bill {formatInr(l.monthlyBill)}</div>
                   </td>
                   <td className="p-3">
-                    <span className="badge bg-amber-100 text-amber-800">{l.aiCategory} ({l.aiScore}/100)</span>
+                    <span className="badge bg-zinc-100 text-zinc-800">{l.aiCategory} ({l.aiScore}/100)</span>
                   </td>
                   <td className="p-3 font-medium">
                     {l.consumer ? l.consumer.consumerCode : <span className="text-slate-400">New Prospect</span>}
@@ -207,7 +207,7 @@ export default function LeadsAndSurveysTab({
       {msg && <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">{msg}</div>}
       <form onSubmit={createSurvey} className="card p-5 space-y-3">
         <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
-          <Compass className="w-4 h-4 text-sky-600" /> Record Site Survey (Roof Dimensions, Shadow, GPS & Usage)
+          <Compass className="w-4 h-4 text-blue-700" /> Record Site Survey (Roof Dimensions, Shadow, GPS & Usage)
         </h3>
         <div className="grid sm:grid-cols-4 gap-3 text-xs">
           <select className="input-field" value={surveyForm.projectId || projects[0]?.id} onChange={(e) => setSurveyForm({ ...surveyForm, projectId: e.target.value })}>
@@ -254,7 +254,7 @@ export default function LeadsAndSurveysTab({
           <tbody className="divide-y divide-slate-100">
             {surveys.map((s) => (
               <tr key={s.id}>
-                <td className="p-3 font-bold text-sky-700">{s.surveyCode}</td>
+                <td className="p-3 font-bold text-blue-700">{s.surveyCode}</td>
                 <td className="p-3">
                   <div className="font-semibold">{s.project?.projectCode}</div>
                   <div className="text-slate-500">{s.project?.consumer?.name}</div>

@@ -90,7 +90,7 @@ export default function CommercialTab({
         {msg && <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">{msg}</div>}
         <form onSubmit={handleCreateQuote} className="card p-5 space-y-3">
           <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
-            <FileText className="w-4 h-4 text-sky-600" /> Generate Versioned Quotation & Proposal
+            <FileText className="w-4 h-4 text-blue-700" /> Generate Versioned Quotation & Proposal
           </h3>
           <div className="grid sm:grid-cols-4 gap-3 text-xs">
             <select className="input-field sm:col-span-2" value={form.projectId || projects[0]?.id} onChange={(e) => setForm({ ...form, projectId: e.target.value })}>
@@ -126,7 +126,7 @@ export default function CommercialTab({
             <tbody className="divide-y divide-slate-100">
               {quotations.map((q) => (
                 <tr key={q.id}>
-                  <td className="p-3 font-bold text-sky-700">{q.quotationCode} v{q.version}</td>
+                  <td className="p-3 font-bold text-blue-700">{q.quotationCode} v{q.version}</td>
                   <td className="p-3">
                     <div className="font-semibold">{q.consumer?.name} ({q.consumer?.consumerCode})</div>
                     <div className="text-slate-500">{q.project?.projectCode}</div>
@@ -146,13 +146,13 @@ export default function CommercialTab({
                         <button onClick={() => decideQuote(q.id, 'APPROVED')} className="rounded bg-emerald-600 text-white px-2 py-1 text-[11px] inline-flex items-center gap-1">
                           <Check className="w-3 h-3" /> Approve
                         </button>
-                        <button onClick={() => decideQuote(q.id, 'REJECTED')} className="rounded bg-rose-600 text-white px-2 py-1 text-[11px] inline-flex items-center gap-1">
+                        <button onClick={() => decideQuote(q.id, 'REJECTED')} className="rounded bg-red-700 text-white px-2 py-1 text-[11px] inline-flex items-center gap-1">
                           <X className="w-3 h-3" /> Reject
                         </button>
                       </>
                     )}
                     {q.status === 'APPROVED' && !q.order && (
-                      <button onClick={() => convertToOrder(q.id)} className="rounded bg-amber-500 text-slate-950 font-semibold px-2.5 py-1 text-[11px] inline-flex items-center gap-1">
+                      <button onClick={() => convertToOrder(q.id)} className="rounded bg-blue-700 text-white font-semibold px-2.5 py-1 text-[11px] inline-flex items-center gap-1">
                         Convert to Order <ArrowRight className="w-3 h-3" />
                       </button>
                     )}
@@ -181,7 +181,7 @@ export default function CommercialTab({
         <tbody className="divide-y divide-slate-100">
           {orders.map((o) => (
             <tr key={o.id}>
-              <td className="p-3 font-bold text-sky-700">{o.orderCode}</td>
+              <td className="p-3 font-bold text-blue-700">{o.orderCode}</td>
               <td className="p-3">
                 <div className="font-semibold">{o.consumer?.name} ({o.consumer?.consumerCode})</div>
                 <div className="text-slate-500">{o.project?.projectCode} — {o.project?.title}</div>

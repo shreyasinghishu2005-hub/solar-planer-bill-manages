@@ -161,13 +161,13 @@ export default function DashboardPage() {
   }, []);
 
   if (!user) {
-    return <div className="p-8 text-sm text-slate-500">Redirecting to Solar Planner sign-in...</div>;
+    return <div className="p-8 text-sm text-zinc-500">Redirecting to Solar Planner sign-in...</div>;
   }
 
   const currentNav = DASHBOARD_NAV.find((n) => n.id === activeTab);
 
   return (
-    <div className="min-h-screen flex bg-slate-50">
+    <div className="min-h-screen flex bg-[#f4f5f7]">
       <Sidebar
         activeTab={activeTab}
         onSelect={setActiveTab}
@@ -180,10 +180,10 @@ export default function DashboardPage() {
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between">
+        <header className="bg-white border-b border-zinc-200 px-6 py-3.5 flex items-center justify-between">
           <div>
-            <h1 className="text-lg font-bold text-slate-900">{currentNav?.label}</h1>
-            <p className="text-xs text-slate-500">
+            <h1 className="text-lg font-bold text-zinc-900">{currentNav?.label}</h1>
+            <p className="text-xs text-zinc-500">
               Centralized Solar Business Management · One Consumer ID → Multiple Projects → Complete History
             </p>
           </div>

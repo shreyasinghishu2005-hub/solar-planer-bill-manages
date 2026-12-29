@@ -94,7 +94,7 @@ export default function ServiceAndAdminTab({
         {msg && <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">{msg}</div>}
         <form onSubmit={createTicket} className="card p-4 space-y-3 text-xs">
           <h3 className="font-bold text-slate-900 flex items-center gap-1.5">
-            <ShieldAlert className="w-4 h-4 text-rose-600" /> Register Service / Maintenance Ticket
+            <ShieldAlert className="w-4 h-4 text-red-700" /> Register Service / Maintenance Ticket
           </h3>
           <div className="grid sm:grid-cols-4 gap-2">
             <select className="input-field" value={tForm.consumerId || consumers[0]?.id} onChange={(e) => setTForm({ ...tForm, consumerId: e.target.value })}>
@@ -133,7 +133,7 @@ export default function ServiceAndAdminTab({
             <tbody className="divide-y divide-slate-100">
               {tickets.map((t) => (
                 <tr key={t.id}>
-                  <td className="p-3 font-bold text-sky-700">{t.ticketNumber}</td>
+                  <td className="p-3 font-bold text-blue-700">{t.ticketNumber}</td>
                   <td className="p-3">{t.consumer?.name} ({t.consumer?.consumerCode})</td>
                   <td className="p-3">{t.category} · <strong>{t.priority}</strong></td>
                   <td className="p-3 text-slate-600">{t.description}</td>
@@ -181,7 +181,7 @@ export default function ServiceAndAdminTab({
         {msg && <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">{msg}</div>}
         <form onSubmit={createEmployee} className="card p-4 space-y-3 text-xs">
           <h3 className="font-bold text-slate-900 flex items-center gap-1.5">
-            <UsersRound className="w-4 h-4 text-sky-600" /> Add Employee with Role-Based Access
+            <UsersRound className="w-4 h-4 text-blue-700" /> Add Employee with Role-Based Access
           </h3>
           <div className="grid sm:grid-cols-3 gap-2">
             <input className="input-field" placeholder="Full Name*" value={empForm.name} onChange={(e) => setEmpForm({ ...empForm, name: e.target.value })} required />
@@ -220,12 +220,12 @@ export default function ServiceAndAdminTab({
             <tbody className="divide-y divide-slate-100">
               {employees.map((e) => (
                 <tr key={e.id}>
-                  <td className="p-3 font-bold text-sky-700">{e.employeeCode}</td>
+                  <td className="p-3 font-bold text-blue-700">{e.employeeCode}</td>
                   <td className="p-3">
                     <div className="font-semibold">{e.name}</div>
-                    <div className="text-slate-500">{e.email} · {e.phone}</div>
+                    <div className="text-zinc-500">{e.email} · {e.phone}</div>
                   </td>
-                  <td className="p-3"><span className="badge bg-amber-100 text-amber-800">{e.role}</span></td>
+                  <td className="p-3"><span className="badge bg-zinc-100 text-zinc-800">{e.role}</span></td>
                   <td className="p-3">{e.branch?.name}</td>
                   <td className="p-3">{e.mfaEnabled ? 'MFA On' : 'MFA Off'} · {e.status}</td>
                 </tr>
@@ -242,7 +242,7 @@ export default function ServiceAndAdminTab({
     return (
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
         <div className="card p-4 space-y-2">
-          <h4 className="font-bold text-slate-900 flex items-center gap-1.5"><BarChart3 className="w-4 h-4 text-sky-600" /> Consumer Reports</h4>
+          <h4 className="font-bold text-zinc-900 flex items-center gap-1.5"><BarChart3 className="w-4 h-4 text-blue-700" /> Consumer Reports</h4>
           <div>Total Consumers: <strong>{analytics.consumerReports.total}</strong></div>
           <div>Active / Inactive: <strong>{analytics.consumerReports.active} / {analytics.consumerReports.inactive}</strong></div>
           <div className="text-slate-600">Breakdown: {JSON.stringify(analytics.consumerReports.byType)}</div>
@@ -256,7 +256,7 @@ export default function ServiceAndAdminTab({
         <div className="card p-4 space-y-2">
           <h4 className="font-bold text-slate-900">Financial Reports</h4>
           <div>Revenue: <strong className="text-emerald-700">{formatInr(analytics.financialReports.revenue)}</strong></div>
-          <div>Expenses: <strong className="text-rose-700">{formatInr(analytics.financialReports.expenses)}</strong></div>
+          <div>Expenses: <strong className="text-red-700">{formatInr(analytics.financialReports.expenses)}</strong></div>
           <div>Profit: <strong>{formatInr(analytics.financialReports.profit)}</strong></div>
           <div>Pending Payments: <strong>{formatInr(analytics.financialReports.pendingPayments)}</strong></div>
         </div>
@@ -270,7 +270,7 @@ export default function ServiceAndAdminTab({
           <h4 className="font-bold text-slate-900">Inventory Reports</h4>
           <div>Available Stock Units: <strong>{analytics.inventoryReports.totalStockUnits}</strong></div>
           <div>Reserved Units: <strong>{analytics.inventoryReports.reservedUnits}</strong></div>
-          <div>Low-Stock Alerts: <strong className="text-rose-700">{analytics.inventoryReports.lowStockItems}</strong></div>
+          <div>Low-Stock Alerts: <strong className="text-red-700">{analytics.inventoryReports.lowStockItems}</strong></div>
           <div>Consumed / Issued: <strong>{analytics.inventoryReports.totalConsumedOrIssued}</strong></div>
         </div>
         <div className="card p-4 space-y-2">
@@ -287,7 +287,7 @@ export default function ServiceAndAdminTab({
     <div className="space-y-5">
       <div className="card p-5 space-y-3">
         <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
-          <Lock className="w-4 h-4 text-amber-500" /> 10-Role Access Control (RBAC) Matrix
+          <Lock className="w-4 h-4 text-blue-700" /> 10-Role Access Control (RBAC) Matrix
         </h3>
         <div className="grid md:grid-cols-2 gap-3 text-xs">
           {rolesMatrix.map((r) => (
@@ -306,7 +306,7 @@ export default function ServiceAndAdminTab({
 
       <div className="card p-5">
         <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm mb-3">
-          <Settings className="w-4 h-4 text-sky-600" /> Immutable System Audit Trail ({auditLogs.length})
+          <Settings className="w-4 h-4 text-blue-700" /> Immutable System Audit Trail ({auditLogs.length})
         </h3>
         <div className="overflow-x-auto max-h-96 overflow-y-auto">
           <table className="w-full text-xs">
@@ -324,7 +324,7 @@ export default function ServiceAndAdminTab({
                 <tr key={log.id}>
                   <td className="p-2 text-slate-500">{new Date(log.createdAt).toLocaleString()}</td>
                   <td className="p-2">{log.actorEmail} ({log.actorType})</td>
-                  <td className="p-2 font-semibold text-sky-700">{log.action}</td>
+                  <td className="p-2 font-semibold text-blue-700">{log.action}</td>
                   <td className="p-2">{log.entityType}</td>
                   <td className="p-2 text-slate-600 truncate max-w-xs">{log.detailsJson}</td>
                 </tr>
