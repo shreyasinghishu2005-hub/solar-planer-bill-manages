@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { ROLES, STAFF_ROLES } from '../../common/constants/roles.constant';
 import { AuthenticatedUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -27,10 +27,44 @@ export class InventoryController {
     return this.service.createProduct(dto, user);
   }
 
+  @Put('products/:id')
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PROJECT_MANAGER)
+  updateProduct(
+    @Param('id') id: string,
+    @Body() dto: Partial<CreateProductDto>,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.service.updateProduct(id, dto, user);
+  }
+
   @Get('warehouses')
   @Roles(...STAFF_ROLES)
   listWarehouses() {
     return this.service.listWarehouses();
+  }
+
+  @Post('warehouses')
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PROJECT_MANAGER)
+  createWarehouse(@Body() dto: { code: string; name: string; city: string; branchId?: string }) {
+    return this.service.createWarehouse(dto);
+  }
+
+  @Get('stock')
+  @Roles(...STAFF_ROLES)
+  listStock() {
+    return this.service.listStocks();
+  }
+
+  @Post('stock/in')
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PROJECT_MANAGER)
+  stockIn(@Body() dto: Omit<StockMovementDto, 'movementType'>, @CurrentUser() user: AuthenticatedUser) {
+    return this.service.recordMovement({ ...(dto as StockMovementDto), movementType: 'STOCK_IN' }, user);
+  }
+
+  @Post('stock/out')
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PROJECT_MANAGER)
+  stockOut(@Body() dto: Omit<StockMovementDto, 'movementType'>, @CurrentUser() user: AuthenticatedUser) {
+    return this.service.recordMovement({ ...(dto as StockMovementDto), movementType: 'STOCK_OUT' }, user);
   }
 
   @Get('suppliers')
@@ -57,6 +91,12 @@ export class InventoryController {
     return this.service.listMovements();
   }
 
+  @Get('transactions')
+  @Roles(...STAFF_ROLES)
+  listTransactions() {
+    return this.service.listMovements();
+  }
+
   @Post('movements')
   @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PROJECT_MANAGER)
   recordMovement(@Body() dto: StockMovementDto, @CurrentUser() user: AuthenticatedUser) {
@@ -67,6 +107,12 @@ export class InventoryController {
   @Roles(...STAFF_ROLES)
   listSerials(@Query('productId') productId?: string) {
     return this.service.listSerials(productId);
+  }
+
+  @Post('serial-numbers')
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PROJECT_MANAGER)
+  registerSerials(@Body() dto: { productId: string; warehouseId: string; serialNumbers: string[] }) {
+    return this.service.registerSerialNumbers(dto);
   }
 
   @Get('purchase-orders')

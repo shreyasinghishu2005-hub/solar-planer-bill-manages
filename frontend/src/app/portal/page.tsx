@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Sun,
@@ -12,6 +13,8 @@ import {
   Wrench,
   CheckCircle2,
   Activity,
+  Flower2,
+  Network,
 } from 'lucide-react';
 import {
   apiRequest,
@@ -100,27 +103,34 @@ export default function ConsumerPortalPage() {
 
   return (
     <div className="min-h-screen">
-      <header className="bg-white/90 backdrop-blur border-b border-stone-200 px-6 py-4 flex items-center justify-between">
+      <header className="bg-white/80 backdrop-blur-md border-b border-rose-200/70 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-gradient-to-br from-teal-600 via-emerald-500 to-amber-400 text-white shadow-sm">
+          <div className="p-2 rounded-xl bg-gradient-to-br from-rose-500 via-pink-500 to-teal-500 text-white shadow-sm">
             <Sun className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="font-bold text-lg text-slate-900">Solar Planner — Consumer Portal</h1>
+            <h1 className="font-bold text-lg text-slate-900 flex items-center gap-1.5">
+              Solar Planner — Consumer Portal <Flower2 className="w-4 h-4 text-rose-500" />
+            </h1>
             <p className="text-xs text-stone-500">
-              {data.name} · Consumer ID: <span className="text-teal-700 font-semibold">{data.consumerCode}</span>
+              {data.name} · Consumer ID: <span className="text-rose-700 font-semibold">{data.consumerCode}</span>
             </p>
           </div>
         </div>
-        <button
-          onClick={() => {
-            clearSession();
-            router.push('/login');
-          }}
-          className="btn-secondary text-xs"
-        >
-          <LogOut className="w-3.5 h-3.5" /> Sign Out
-        </button>
+        <div className="flex items-center gap-2">
+          <Link href="/architecture" className="btn-secondary text-xs py-1.5">
+            <Network className="w-3.5 h-3.5 text-rose-500" /> API Architecture
+          </Link>
+          <button
+            onClick={() => {
+              clearSession();
+              router.push('/login');
+            }}
+            className="btn-secondary text-xs"
+          >
+            <LogOut className="w-3.5 h-3.5 text-rose-500" /> Sign Out
+          </button>
+        </div>
       </header>
 
       <main className="max-w-7xl mx-auto p-6 space-y-6">
@@ -134,12 +144,12 @@ export default function ConsumerPortalPage() {
         )}
 
         <div className="grid sm:grid-cols-4 gap-4">
-          <div className="card p-4 bg-gradient-to-br from-white to-sky-50/70 border-sky-200/80">
-            <div className="text-xs text-sky-800 font-medium">Solar Projects</div>
+          <div className="card p-4 bg-gradient-to-br from-white/90 to-rose-50/75 border-rose-200/80">
+            <div className="text-xs text-rose-800 font-medium">Solar Projects</div>
             <div className="text-2xl font-bold text-slate-900 mt-1">{data.projects.length}</div>
             <div className="text-xs text-stone-500 mt-1">{data.city}, {data.state}</div>
           </div>
-          <div className="card p-4 bg-gradient-to-br from-white to-emerald-50/70 border-emerald-200/80">
+          <div className="card p-4 bg-gradient-to-br from-white/90 to-emerald-50/75 border-emerald-200/80">
             <div className="text-xs text-emerald-800 font-medium">Live Inverter Power</div>
             <div className="text-2xl font-bold text-emerald-700 mt-1">
               {latestGen ? `${latestGen.powerKw} kW` : 'N/A'}
@@ -148,7 +158,7 @@ export default function ConsumerPortalPage() {
               Status: {latestGen?.inverterStatus || 'Not connected'}
             </div>
           </div>
-          <div className="card p-4 bg-gradient-to-br from-white to-amber-50/70 border-amber-200/80">
+          <div className="card p-4 bg-gradient-to-br from-white/90 to-amber-50/75 border-amber-200/80">
             <div className="text-xs text-amber-800 font-medium">Latest Daily Yield</div>
             <div className="text-2xl font-bold text-amber-700 mt-1">
               {latestGen ? `${latestGen.dailyEnergyKwh} kWh` : '0 kWh'}
@@ -157,7 +167,7 @@ export default function ConsumerPortalPage() {
               Total: {latestGen?.totalEnergyKwh ?? 0} kWh
             </div>
           </div>
-          <div className="card p-4 bg-gradient-to-br from-white to-violet-50/70 border-violet-200/80">
+          <div className="card p-4 bg-gradient-to-br from-white/90 to-violet-50/75 border-violet-200/80">
             <div className="text-xs text-violet-800 font-medium">Payment Status</div>
             <div className="text-2xl font-bold text-violet-800 mt-1">{data.paymentStatus}</div>
             <div className="text-xs text-stone-500 mt-1">

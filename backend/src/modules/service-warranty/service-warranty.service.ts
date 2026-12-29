@@ -4,7 +4,13 @@ import { AuditLogService } from '../../common/services/audit-log.service';
 import { AutomationService } from '../../common/services/automation.service';
 import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { formatBusinessCode } from '../../common/utils/id-generator.util';
-import { CreateAmcDto, CreateTicketDto, UpdateTicketDto } from './service-warranty.dto';
+import {
+  AddTicketCommentDto,
+  CreateAmcDto,
+  CreateMaintenanceVisitDto,
+  CreateTicketDto,
+  UpdateTicketDto,
+} from './service-warranty.dto';
 
 @Injectable()
 export class ServiceWarrantyService {
@@ -190,5 +196,74 @@ export class ServiceWarrantyService {
     }
 
     return { expiringAmcNotified: expiringAmcs.length };
+  }
+
+  async getTicketById(id: string) {
+    const ticket = await this.prisma.serviceTicket.findUnique({
+      where: { id },
+      include: {
+        consumer: { select: { id: true, consumerCode: true, name: true, mobile: true, city: true } },
+        project: { select: { id: true, projectCode: true, title: true } },
+        assignedTechnician: { select: { id: true, name: true, phone: true } },
+        comments: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+    if (!ticket) throw new NotFoundException('Service ticket not found');
+    return ticket;
+  }
+
+  async addTicketComment(ticketId: string, dto: AddTicketCommentDto, actor: AuthenticatedUser) {
+    const ticket = await this.prisma.serviceTicket.findUnique({ where: { id: ticketId } });
+    if (!ticket) throw new NotFoundException('Service ticket not found');
+    return this.prisma.ticketComment.create({
+      data: {
+        ticketId,
+        authorType: actor.actorType,
+        authorName: actor.name,
+        comment: dto.comment.trim(),
+      },
+    });
+  }
+
+  listMaintenanceVisits() {
+    return this.prisma.maintenanceVisit.findMany({
+      include: {
+        consumer: { select: { consumerCode: true, name: true, city: true } },
+        project: { select: { projectCode: true, title: true } },
+        amcContract: { select: { contractCode: true, planName: true } },
+        technician: { select: { id: true, name: true, phone: true } },
+      },
+      orderBy: { scheduledDate: 'asc' },
+    });
+  }
+
+  async createMaintenanceVisit(dto: CreateMaintenanceVisitDto, actor: AuthenticatedUser) {
+    const project = await this.prisma.project.findUnique({ where: { id: dto.projectId } });
+    if (!project) throw new NotFoundException('Project not found');
+    const count = await this.prisma.maintenanceVisit.count();
+    const visitCode = formatBusinessCode('VST', count + 1, true);
+    const visit = await this.prisma.maintenanceVisit.create({
+      data: {
+        visitCode,
+        consumerId: project.consumerId,
+        projectId: project.id,
+        amcContractId: dto.amcContractId ?? null,
+        technicianId: dto.technicianId ?? actor.sub,
+        scheduledDate: new Date(dto.scheduledDate),
+        status: 'SCHEDULED',
+        notes: dto.notes,
+      },
+      include: { consumer: true, project: true, technician: { select: { id: true, name: true } } },
+    });
+    return visit;
+  }
+
+  async updateMaintenanceVisit(id: string, status: string, notes?: string) {
+    const existing = await this.prisma.maintenanceVisit.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Maintenance visit not found');
+    return this.prisma.maintenanceVisit.update({
+      where: { id },
+      data: { status, ...(notes !== undefined ? { notes } : {}) },
+    });
   }
 }

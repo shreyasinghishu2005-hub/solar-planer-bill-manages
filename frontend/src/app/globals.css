@@ -3,30 +3,73 @@
 @tailwind utilities;
 
 body {
-  background-color: #faf9f6;
+  background-color: #fffaf8;
   background-image:
-    radial-gradient(at 0% 0%, rgba(186, 230, 253, 0.35) 0px, transparent 45%),
-    radial-gradient(at 100% 0%, rgba(254, 243, 199, 0.4) 0px, transparent 45%),
-    radial-gradient(at 50% 100%, rgba(209, 250, 229, 0.35) 0px, transparent 50%);
+    radial-gradient(at 0% 0%, rgba(251, 207, 232, 0.42) 0px, transparent 48%),
+    radial-gradient(at 100% 0%, rgba(221, 214, 254, 0.38) 0px, transparent 48%),
+    radial-gradient(at 100% 100%, rgba(254, 243, 199, 0.40) 0px, transparent 50%),
+    radial-gradient(at 0% 100%, rgba(167, 243, 208, 0.36) 0px, transparent 50%);
   background-attachment: fixed;
-  color: #1e293b;
+  color: #27272a;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+@keyframes petal-drift {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(8px) rotate(6deg);
+  }
+}
+
+.animate-petal-drift {
+  animation: petal-drift 7s ease-in-out infinite;
+}
+
+.animate-petal-slow {
+  animation: petal-drift 10s ease-in-out infinite reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-petal-drift,
+  .animate-petal-slow {
+    animation: none;
+  }
 }
 
 @layer components {
   .card {
-    @apply bg-white/95 border border-stone-200/90 rounded-xl shadow-[0_2px_10px_rgba(15,23,42,0.03)];
+    @apply bg-white/85 backdrop-blur-md border border-rose-200/60 rounded-2xl shadow-[0_6px_24px_-6px_rgba(244,114,182,0.10),0_2px_10px_rgba(15,23,42,0.03)];
+  }
+  .floral-glass {
+    @apply bg-gradient-to-br from-white/90 via-rose-50/50 to-violet-50/45 backdrop-blur-md border border-rose-200/70 rounded-2xl shadow-[0_8px_28px_-8px_rgba(236,72,153,0.14)];
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-teal-800 transition disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-500 via-pink-500 to-teal-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-rose-200 hover:from-rose-600 hover:via-pink-600 hover:to-teal-700 transition disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 transition;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200/90 bg-white/90 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-rose-50/70 hover:border-rose-300 transition;
   }
   .input-field {
-    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder-stone-400 focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-500;
+    @apply w-full rounded-xl border border-rose-200/80 bg-white/95 px-3 py-2 text-sm text-slate-900 placeholder-stone-400 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-200/70 transition;
   }
   .badge {
     @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
   }
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255, 241, 242, 0.45);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(244, 114, 182, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(236, 72, 153, 0.55);
 }

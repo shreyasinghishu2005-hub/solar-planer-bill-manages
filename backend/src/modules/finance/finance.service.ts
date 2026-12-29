@@ -317,6 +317,78 @@ export class FinanceService {
     return { refund, projectPaymentStatus };
   }
 
+  async getPaymentById(id: string) {
+    const payment = await this.prisma.payment.findUnique({
+      where: { id },
+      include: { consumer: true, project: true, invoice: true, refunds: true },
+    });
+    if (!payment) throw new NotFoundException('Payment not found');
+    return payment;
+  }
+
+  async verifyPayment(id: string, actor: AuthenticatedUser) {
+    const payment = await this.prisma.payment.findUnique({ where: { id } });
+    if (!payment) throw new NotFoundException('Payment not found');
+    const updated = await this.prisma.payment.update({
+      where: { id },
+      data: { status: 'PAID', paidAt: payment.paidAt ?? new Date() },
+    });
+    const projectPaymentStatus = await this.recalculatePaymentStatus(payment.projectId);
+    await this.auditLog.record({
+      actorType: 'EMPLOYEE',
+      actorId: actor.sub,
+      actorEmail: actor.email,
+      action: 'VERIFY_PAYMENT',
+      entityType: 'Payment',
+      entityId: id,
+    });
+    return { payment: updated, projectPaymentStatus };
+  }
+
+  listPayments() {
+    return this.prisma.payment.findMany({
+      include: {
+        consumer: { select: { consumerCode: true, name: true } },
+        project: { select: { projectCode: true, title: true } },
+        invoice: { select: { id: true, invoiceNumber: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  listInvoices() {
+    return this.prisma.invoice.findMany({
+      include: {
+        consumer: { select: { consumerCode: true, name: true } },
+        project: { select: { projectCode: true, title: true } },
+      },
+      orderBy: { issuedAt: 'desc' },
+    });
+  }
+
+  listExpenses() {
+    return this.prisma.expense.findMany({
+      include: { project: { select: { projectCode: true, title: true } } },
+      orderBy: { expenseDate: 'desc' },
+    });
+  }
+
+  async renderPaymentReceiptHtml(paymentId: string): Promise<string> {
+    const pay = await this.getPaymentById(paymentId);
+    if (pay.invoice) {
+      return this.renderInvoiceHtml(pay.invoice.id);
+    }
+    return `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Payment Receipt ${pay.paymentCode}</title></head>
+<body style="font-family:Arial,sans-serif;padding:32px;max-width:700px;margin:auto">
+<h1>Solar Planner — Payment Receipt</h1>
+<p><strong>Receipt:</strong> ${pay.paymentCode} | <strong>Status:</strong> ${pay.status}</p>
+<p><strong>Consumer:</strong> ${pay.consumer.name} (${pay.consumer.consumerCode})</p>
+<p><strong>Project:</strong> ${pay.project.projectCode} — ${pay.project.title}</p>
+<p><strong>Amount:</strong> ₹${pay.amount.toLocaleString('en-IN')} (${pay.paymentMethod} · ${pay.transactionRef})</p>
+</body></html>`;
+  }
+
   async renderInvoiceHtml(invoiceId: string): Promise<string> {
     const inv = await this.prisma.invoice.findUnique({
       where: { id: invoiceId },

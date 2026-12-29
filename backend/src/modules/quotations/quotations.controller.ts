@@ -30,6 +30,14 @@ export class QuotationsController {
     res.send(html);
   }
 
+  @Get(':id/pdf')
+  @Roles(...STAFF_ROLES, ROLES.CONSUMER)
+  async getPdfAlias(@Param('id') id: string, @Res() res: Response) {
+    const html = await this.service.renderPrintableHtml(id);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(html);
+  }
+
   @Post()
   @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.SALES_MANAGER, ROLES.SALES_EXECUTIVE)
   create(@Body() dto: CreateQuotationDto, @CurrentUser() user: AuthenticatedUser) {
@@ -46,9 +54,35 @@ export class QuotationsController {
     return this.service.recordDecision(id, dto, user);
   }
 
+  @Post(':id/approve')
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.SALES_MANAGER, ROLES.SALES_EXECUTIVE, ROLES.CONSUMER)
+  approve(
+    @Param('id') id: string,
+    @Body('note') note: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.service.recordDecision(id, { decision: 'APPROVED', note }, user);
+  }
+
+  @Post(':id/reject')
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.SALES_MANAGER, ROLES.SALES_EXECUTIVE, ROLES.CONSUMER)
+  reject(
+    @Param('id') id: string,
+    @Body('note') note: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.service.recordDecision(id, { decision: 'REJECTED', note }, user);
+  }
+
   @Post(':id/convert-to-order')
   @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.SALES_MANAGER)
   convertToOrder(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.service.convertToOrder(id, user);
+  }
+
+  @Post(':id/convert-order')
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.SALES_MANAGER)
+  convertOrderAlias(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.service.convertToOrder(id, user);
   }
 }

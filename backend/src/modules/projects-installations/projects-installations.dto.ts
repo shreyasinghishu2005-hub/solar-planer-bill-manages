@@ -1,4 +1,48 @@
-import { IsArray, IsIn, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsIn, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+
+export class CreateProjectDto {
+  @IsString()
+  consumerId!: string;
+
+  @IsString()
+  title!: string;
+
+  @IsOptional()
+  @IsIn(['ON_GRID', 'OFF_GRID', 'HYBRID'])
+  systemType?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  capacityKw?: number;
+
+  @IsOptional()
+  @IsString()
+  assignedManagerId?: string;
+}
+
+export class UpdateProjectDto {
+  @IsOptional()
+  @IsString()
+  title?: string;
+
+  @IsOptional()
+  @IsIn(['ON_GRID', 'OFF_GRID', 'HYBRID'])
+  systemType?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  capacityKw?: number;
+
+  @IsOptional()
+  @IsString()
+  assignedManagerId?: string;
+
+  @IsOptional()
+  @IsString()
+  status?: string;
+}
 
 export class UpdateProjectStatusDto {
   @IsIn([
@@ -13,6 +57,41 @@ export class UpdateProjectStatusDto {
     'AFTER_SALES',
   ])
   status!: string;
+}
+
+export class CreateProjectTaskDto {
+  @IsString()
+  title!: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsIn(['LOW', 'MEDIUM', 'HIGH'])
+  priority?: string;
+
+  @IsOptional()
+  @IsString()
+  assignedToId?: string;
+
+  @IsOptional()
+  @IsString()
+  dueDate?: string;
+}
+
+export class UpdateProjectTaskDto {
+  @IsOptional()
+  @IsIn(['TODO', 'IN_PROGRESS', 'DONE'])
+  status?: string;
+
+  @IsOptional()
+  @IsIn(['LOW', 'MEDIUM', 'HIGH'])
+  priority?: string;
+
+  @IsOptional()
+  @IsString()
+  assignedToId?: string;
 }
 
 export class CreateInstallationDto {

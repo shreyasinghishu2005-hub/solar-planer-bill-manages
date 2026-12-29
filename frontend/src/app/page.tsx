@@ -12,6 +12,8 @@ import CommercialTab from '@/components/CommercialTab';
 import OperationsTab from '@/components/OperationsTab';
 import FinanceAndSubsidyTab from '@/components/FinanceAndSubsidyTab';
 import ServiceAndAdminTab from '@/components/ServiceAndAdminTab';
+import ApiArchitectureView from '@/components/ApiArchitectureView';
+import { Flower2, Network } from 'lucide-react';
 import { apiRequest, clearSession, getStoredUser, StoredSessionUser } from '@/lib/api';
 
 export default function DashboardPage() {
@@ -180,14 +182,20 @@ export default function DashboardPage() {
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white/90 backdrop-blur border-b border-stone-200 px-6 py-3.5 flex items-center justify-between">
+        <header className="bg-white/75 backdrop-blur-md border-b border-rose-200/70 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg font-bold text-slate-900">{currentNav?.label}</h1>
+            <h1 className="text-lg font-bold text-slate-900 flex items-center gap-1.5">
+              <span>{currentNav?.label}</span>
+              <Flower2 className="w-4 h-4 text-rose-400" />
+            </h1>
             <p className="text-xs text-stone-500">
               Centralized Solar Business Management · One Consumer ID → Multiple Projects → Complete History
             </p>
           </div>
-          <div className="flex items-center gap-3 text-xs">
+          <div className="flex items-center gap-2 text-xs">
+            <Link href="/architecture" className="btn-secondary text-xs py-1.5">
+              <Network className="w-3.5 h-3.5 text-rose-500" /> REST API Blueprint
+            </Link>
             <Link href="/login" className="btn-secondary text-xs py-1.5">
               Switch Role / Consumer Portal
             </Link>
@@ -196,6 +204,7 @@ export default function DashboardPage() {
 
         <main className="p-6 flex-1 overflow-y-auto">
           {activeTab === 'overview' && <OverviewTab overview={overview} onNavigate={setActiveTab} />}
+          {activeTab === 'api-architecture' && <ApiArchitectureView />}
           {activeTab === 'consumers' && (
             <ConsumersTab consumers={consumers} onReload={(q) => loadAll(q)} />
           )}

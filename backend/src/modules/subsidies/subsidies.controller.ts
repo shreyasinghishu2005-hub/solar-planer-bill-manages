@@ -41,6 +41,12 @@ export class SubsidiesController {
     return this.service.listApplications();
   }
 
+  @Get('applications/:id')
+  @Roles(...STAFF_ROLES)
+  getApplication(@Param('id') id: string) {
+    return this.service.getApplicationById(id);
+  }
+
   @Post('applications')
   @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.ACCOUNTANT)
   createApplication(
@@ -53,6 +59,16 @@ export class SubsidiesController {
   @Patch('applications/:id')
   @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.ACCOUNTANT)
   updateApplication(
+    @Param('id') id: string,
+    @Body() dto: UpdateSubsidyApplicationDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.service.updateApplication(id, dto, user);
+  }
+
+  @Patch('applications/:id/status')
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.ACCOUNTANT)
+  updateStatusAlias(
     @Param('id') id: string,
     @Body() dto: UpdateSubsidyApplicationDto,
     @CurrentUser() user: AuthenticatedUser,

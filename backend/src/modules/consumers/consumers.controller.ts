@@ -2,10 +2,12 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Res,
   UploadedFile,
@@ -33,6 +35,26 @@ export class ConsumersController {
     return this.service.findDuplicate(mobile, email, connectionNo);
   }
 
+  @Get('search')
+  @Roles(...STAFF_ROLES)
+  search(
+    @Query('search') search?: string,
+    @Query('type') type?: string,
+    @Query('status') status?: string,
+    @Query('city') city?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.service.searchPaginated({
+      search,
+      type,
+      status,
+      city,
+      page: page ? Number(page) : 1,
+      limit: limit ? Number(limit) : 20,
+    });
+  }
+
   @Get('export/csv')
   @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.SALES_MANAGER, ROLES.ACCOUNTANT)
   async exportCsv(@Res() res: Response) {
@@ -47,9 +69,11 @@ export class ConsumersController {
   list(
     @Query('search') search?: string,
     @Query('consumerType') consumerType?: string,
+    @Query('type') type?: string,
     @Query('status') status?: string,
+    @Query('city') city?: string,
   ) {
-    return this.service.list(search, consumerType, status);
+    return this.service.list(search, consumerType || type, status, city);
   }
 
   @Post()
@@ -64,6 +88,30 @@ export class ConsumersController {
     return this.service.getFullProfile(id);
   }
 
+  @Get(':id/projects')
+  @Roles(...STAFF_ROLES)
+  getProjects(@Param('id') id: string) {
+    return this.service.getConsumerProjects(id);
+  }
+
+  @Get(':id/payments')
+  @Roles(...STAFF_ROLES)
+  getPayments(@Param('id') id: string) {
+    return this.service.getConsumerPayments(id);
+  }
+
+  @Get(':id/documents')
+  @Roles(...STAFF_ROLES)
+  getDocuments(@Param('id') id: string) {
+    return this.service.getConsumerDocuments(id);
+  }
+
+  @Get(':id/activity')
+  @Roles(...STAFF_ROLES)
+  getActivity(@Param('id') id: string) {
+    return this.service.getConsumerActivity(id);
+  }
+
   @Get(':id/export-html')
   @Roles(...STAFF_ROLES)
   async exportHtml(@Param('id') id: string, @Res() res: Response) {
@@ -72,10 +120,35 @@ export class ConsumersController {
     res.send(html);
   }
 
+  @Put(':id')
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.SALES_MANAGER, ROLES.SALES_EXECUTIVE)
+  putUpdate(@Param('id') id: string, @Body() dto: UpdateConsumerDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.service.update(id, dto, user);
+  }
+
   @Patch(':id')
   @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.SALES_MANAGER, ROLES.SALES_EXECUTIVE)
   update(@Param('id') id: string, @Body() dto: UpdateConsumerDto, @CurrentUser() user: AuthenticatedUser) {
     return this.service.update(id, dto, user);
+  }
+
+  @Delete(':id')
+  @Roles(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.SALES_MANAGER)
+  archive(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.service.archive(id, user);
+  }
+
+  @Post(':id/notes')
+  @Roles(...STAFF_ROLES)
+  addNote(
+    @Param('id') id: string,
+    @Body('note') note: string,
+    @Body('message') message: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const text = (note || message || '').trim();
+    if (!text) throw new BadRequestException('Note text is required');
+    return this.service.addNote(id, text, user);
   }
 
   @Post(':id/communications')

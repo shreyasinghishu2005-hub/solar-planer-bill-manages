@@ -1,19 +1,19 @@
 'use client';
 
 import React from 'react';
-import { Users, FolderKanban, IndianRupee, Wrench, Bell, ArrowRight } from 'lucide-react';
+import { Users, FolderKanban, IndianRupee, Wrench, Bell, ArrowRight, Flower2, Network } from 'lucide-react';
 import { formatInr } from '@/lib/api';
 
 const JOURNEY_STAGES = [
-  { key: 'LEAD', color: 'bg-sky-50/80 border-sky-200/80 text-sky-900' },
-  { key: 'REGISTERED', color: 'bg-cyan-50/80 border-cyan-200/80 text-cyan-900' },
-  { key: 'SITE_SURVEY', color: 'bg-teal-50/80 border-teal-200/80 text-teal-900' },
-  { key: 'SOLAR_PLANNING', color: 'bg-amber-50/80 border-amber-200/80 text-amber-900' },
-  { key: 'QUOTATION', color: 'bg-indigo-50/80 border-indigo-200/80 text-indigo-900' },
-  { key: 'ORDER_CONFIRMED', color: 'bg-violet-50/80 border-violet-200/80 text-violet-900' },
-  { key: 'INSTALLATION', color: 'bg-orange-50/80 border-orange-200/80 text-orange-900' },
-  { key: 'COMMISSIONING', color: 'bg-rose-50/80 border-rose-200/80 text-rose-900' },
-  { key: 'AFTER_SALES', color: 'bg-emerald-50/80 border-emerald-200/80 text-emerald-900' },
+  { key: 'LEAD', color: 'bg-rose-50/85 border-rose-200/80 text-rose-900' },
+  { key: 'REGISTERED', color: 'bg-pink-50/85 border-pink-200/80 text-pink-900' },
+  { key: 'SITE_SURVEY', color: 'bg-teal-50/85 border-teal-200/80 text-teal-900' },
+  { key: 'SOLAR_PLANNING', color: 'bg-amber-50/85 border-amber-200/80 text-amber-900' },
+  { key: 'QUOTATION', color: 'bg-indigo-50/85 border-indigo-200/80 text-indigo-900' },
+  { key: 'ORDER_CONFIRMED', color: 'bg-violet-50/85 border-violet-200/80 text-violet-900' },
+  { key: 'INSTALLATION', color: 'bg-orange-50/85 border-orange-200/80 text-orange-900' },
+  { key: 'COMMISSIONING', color: 'bg-fuchsia-50/85 border-fuchsia-200/80 text-fuchsia-900' },
+  { key: 'AFTER_SALES', color: 'bg-emerald-50/85 border-emerald-200/80 text-emerald-900' },
 ];
 
 export default function OverviewTab({
@@ -31,11 +31,11 @@ export default function OverviewTab({
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
           onClick={() => onNavigate('consumers')}
-          className="card p-5 text-left bg-gradient-to-br from-white to-sky-50/80 border-sky-200/80 hover:border-sky-300 transition"
+          className="card p-5 text-left bg-gradient-to-br from-white/90 to-rose-50/85 border-rose-200/80 hover:border-rose-300 transition"
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-sky-800">
+          <div className="flex items-center justify-between text-xs font-semibold text-rose-800">
             <span>CONSUMERS (ALL)</span>
-            <span className="p-1.5 rounded-lg bg-sky-100 text-sky-700"><Users className="w-4 h-4" /></span>
+            <span className="p-1.5 rounded-lg bg-rose-100 text-rose-700"><Users className="w-4 h-4" /></span>
           </div>
           <div className="text-2xl font-bold text-slate-900 mt-2">{cards.consumers.total}</div>
           <div className="text-xs text-emerald-700 mt-1">
@@ -45,7 +45,7 @@ export default function OverviewTab({
 
         <button
           onClick={() => onNavigate('installations')}
-          className="card p-5 text-left bg-gradient-to-br from-white to-amber-50/80 border-amber-200/80 hover:border-amber-300 transition"
+          className="card p-5 text-left bg-gradient-to-br from-white/90 to-amber-50/85 border-amber-200/80 hover:border-amber-300 transition"
         >
           <div className="flex items-center justify-between text-xs font-semibold text-amber-800">
             <span>PROJECTS (LIVE)</span>
@@ -59,7 +59,7 @@ export default function OverviewTab({
 
         <button
           onClick={() => onNavigate('finance')}
-          className="card p-5 text-left bg-gradient-to-br from-white to-emerald-50/80 border-emerald-200/80 hover:border-emerald-300 transition"
+          className="card p-5 text-left bg-gradient-to-br from-white/90 to-emerald-50/85 border-emerald-200/80 hover:border-emerald-300 transition"
         >
           <div className="flex items-center justify-between text-xs font-semibold text-emerald-800">
             <span>FINANCE (LIVE)</span>
@@ -73,11 +73,11 @@ export default function OverviewTab({
 
         <button
           onClick={() => onNavigate('service')}
-          className="card p-5 text-left bg-gradient-to-br from-white to-rose-50/80 border-rose-200/80 hover:border-rose-300 transition"
+          className="card p-5 text-left bg-gradient-to-br from-white/90 to-violet-50/85 border-violet-200/80 hover:border-violet-300 transition"
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-rose-800">
+          <div className="flex items-center justify-between text-xs font-semibold text-violet-800">
             <span>SERVICE & ALERTS (LIVE)</span>
-            <span className="p-1.5 rounded-lg bg-rose-100 text-rose-700"><Wrench className="w-4 h-4" /></span>
+            <span className="p-1.5 rounded-lg bg-violet-100 text-violet-700"><Wrench className="w-4 h-4" /></span>
           </div>
           <div className="text-2xl font-bold text-slate-900 mt-2">{cards.service.openComplaints} Open</div>
           <div className="text-xs text-stone-600 mt-1">
@@ -87,11 +87,16 @@ export default function OverviewTab({
       </div>
 
       <div className="card p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-bold text-slate-900">9-Stage Consumer Journey & Project Workflow</h3>
-          <span className="text-xs text-stone-500">
-            One Consumer ID → Multiple Projects → Complete Financial & Service History
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 className="font-bold text-slate-900 flex items-center gap-1.5">
+            <Flower2 className="w-4 h-4 text-rose-500" /> 9-Stage Consumer Journey & Project Workflow
+          </h3>
+          <button
+            onClick={() => onNavigate('api-architecture')}
+            className="text-xs text-rose-700 font-semibold inline-flex items-center gap-1 hover:underline"
+          >
+            <Network className="w-3.5 h-3.5" /> View REST API Architecture
+          </button>
         </div>
         <div className="grid grid-cols-3 md:grid-cols-9 gap-2">
           {JOURNEY_STAGES.map((stage, idx) => (

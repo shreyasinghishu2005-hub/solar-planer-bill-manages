@@ -50,12 +50,16 @@ export class ConsumersService {
     return { duplicate: false, consumer: null };
   }
 
-  async list(search?: string, consumerType?: string, status?: string) {
+  async list(search?: string, consumerType?: string, status?: string, city?: string) {
     const q = search?.trim();
+    const cleanType = consumerType?.trim().toUpperCase();
+    const cleanStatus = status?.trim().toUpperCase();
+    const cleanCity = city?.trim();
     return this.prisma.consumer.findMany({
       where: {
-        ...(consumerType ? { consumerType } : {}),
-        ...(status ? { status } : {}),
+        ...(cleanType ? { consumerType: cleanType } : {}),
+        ...(cleanStatus ? { status: cleanStatus } : {}),
+        ...(cleanCity ? { city: { contains: cleanCity } } : {}),
         ...(q
           ? {
               OR: [
@@ -63,6 +67,7 @@ export class ConsumersService {
                 { mobile: { contains: q } },
                 { consumerCode: { contains: q } },
                 { email: { contains: q } },
+                { city: { contains: q } },
                 { electricityDetails: { some: { connectionNo: { contains: q } } } },
               ],
             }
@@ -76,6 +81,25 @@ export class ConsumersService {
       },
       orderBy: { createdAt: 'desc' },
     });
+  }
+
+  async searchPaginated(params: {
+    search?: string;
+    type?: string;
+    status?: string;
+    city?: string;
+    page?: number;
+    limit?: number;
+  }) {
+    const page = Math.max(1, Number(params.page || 1));
+    const limit = Math.min(100, Math.max(1, Number(params.limit || 20)));
+    const all = await this.list(params.search, params.type, params.status, params.city);
+    const total = all.length;
+    const items = all.slice((page - 1) * limit, page * limit);
+    return {
+      items,
+      pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    };
   }
 
   async create(dto: CreateConsumerDto, actor: AuthenticatedUser) {
@@ -282,6 +306,148 @@ export class ConsumersService {
     });
 
     return updated;
+  }
+
+  async archive(id: string, actor: AuthenticatedUser) {
+    const existing = await this.prisma.consumer.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Consumer not found');
+    const updated = await this.prisma.consumer.update({
+      where: { id },
+      data: { status: 'INACTIVE' },
+    });
+    await this.auditLog.record({
+      actorType: 'EMPLOYEE',
+      actorId: actor.sub,
+      actorEmail: actor.email,
+      action: 'ARCHIVE_CONSUMER',
+      entityType: 'Consumer',
+      entityId: id,
+    });
+    return { archived: true, id: updated.id, status: updated.status };
+  }
+
+  async getConsumerProjects(id: string) {
+    const profile = await this.getFullProfile(id);
+    return profile.projects;
+  }
+
+  async getConsumerPayments(id: string) {
+    const consumer = await this.prisma.consumer.findFirst({
+      where: { OR: [{ id }, { consumerCode: id }] },
+    });
+    if (!consumer) throw new NotFoundException('Consumer not found');
+    return this.prisma.payment.findMany({
+      where: { consumerId: consumer.id },
+      include: { project: { select: { projectCode: true, title: true } }, invoice: true },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getConsumerDocuments(id: string) {
+    const consumer = await this.prisma.consumer.findFirst({
+      where: { OR: [{ id }, { consumerCode: id }] },
+    });
+    if (!consumer) throw new NotFoundException('Consumer not found');
+    return this.prisma.document.findMany({
+      where: { consumerId: consumer.id },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getConsumerActivity(id: string) {
+    const profile = await this.getFullProfile(id);
+    return profile.timeline;
+  }
+
+  async addNote(id: string, note: string, actor: AuthenticatedUser) {
+    return this.addCommunication(
+      id,
+      { channel: 'SYSTEM', direction: 'OUTBOUND', subject: 'Staff Note', message: note },
+      actor,
+    );
+  }
+
+  async upsertElectricityDetails(dto: {
+    consumerId: string;
+    discom: string;
+    connectionNo: string;
+    connectionType: string;
+    monthlyUnitsKwh: number;
+    averageBillAmount: number;
+    sanctionedLoadKw: number;
+  }) {
+    const consumer = await this.prisma.consumer.findFirst({
+      where: { OR: [{ id: dto.consumerId }, { consumerCode: dto.consumerId }] },
+    });
+    if (!consumer) throw new NotFoundException('Consumer not found');
+    const cleanConn = dto.connectionNo.trim().toUpperCase();
+    const tariffPerUnit =
+      dto.monthlyUnitsKwh > 0 ? Number((dto.averageBillAmount / dto.monthlyUnitsKwh).toFixed(2)) : 8.0;
+
+    return this.prisma.electricityDetail.create({
+      data: {
+        consumerId: consumer.id,
+        discom: dto.discom.trim(),
+        connectionNo: cleanConn,
+        connectionType: dto.connectionType,
+        monthlyUnitsKwh: dto.monthlyUnitsKwh,
+        averageBillAmount: dto.averageBillAmount,
+        sanctionedLoadKw: dto.sanctionedLoadKw,
+        tariffPerUnit,
+      },
+    });
+  }
+
+  async getElectricityByConsumer(consumerId: string) {
+    const consumer = await this.prisma.consumer.findFirst({
+      where: { OR: [{ id: consumerId }, { consumerCode: consumerId }] },
+    });
+    if (!consumer) throw new NotFoundException('Consumer not found');
+    return this.prisma.electricityDetail.findMany({
+      where: { consumerId: consumer.id },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async updateElectricityDetail(
+    id: string,
+    dto: Partial<{
+      discom: string;
+      connectionType: string;
+      monthlyUnitsKwh: number;
+      averageBillAmount: number;
+      sanctionedLoadKw: number;
+    }>,
+  ) {
+    const existing = await this.prisma.electricityDetail.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Electricity record not found');
+    const units = dto.monthlyUnitsKwh ?? existing.monthlyUnitsKwh;
+    const bill = dto.averageBillAmount ?? existing.averageBillAmount;
+    return this.prisma.electricityDetail.update({
+      where: { id },
+      data: {
+        discom: dto.discom ?? existing.discom,
+        connectionType: dto.connectionType ?? existing.connectionType,
+        monthlyUnitsKwh: units,
+        averageBillAmount: bill,
+        sanctionedLoadKw: dto.sanctionedLoadKw ?? existing.sanctionedLoadKw,
+        tariffPerUnit: units > 0 ? Number((bill / units).toFixed(2)) : existing.tariffPerUnit,
+      },
+    });
+  }
+
+  async getElectricityConsumption(id: string) {
+    const record = await this.prisma.electricityDetail.findUnique({ where: { id } });
+    if (!record) throw new NotFoundException('Electricity record not found');
+    const base = record.monthlyUnitsKwh;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const seasonal = [0.85, 0.88, 1.02, 1.15, 1.24, 1.18, 0.96, 0.92, 0.98, 1.04, 0.9, 0.88];
+    const history = months.map((m, idx) => ({
+      month: m,
+      unitsKwh: Math.round(base * seasonal[idx]),
+      estimatedBill: Math.round(base * seasonal[idx] * record.tariffPerUnit),
+    }));
+    return { record, history };
   }
 
   async addCommunication(consumerId: string, dto: CreateCommunicationDto, actor: AuthenticatedUser) {

@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
@@ -6,7 +6,16 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuditLogService } from '../../common/services/audit-log.service';
 import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { ROLES } from '../../common/constants/roles.constant';
-import { ConsumerLoginDto, StaffLoginDto } from './auth.dto';
+import { formatBusinessCode } from '../../common/utils/id-generator.util';
+import {
+  ChangePasswordDto,
+  ConsumerLoginDto,
+  ForgotPasswordDto,
+  RegisterUserDto,
+  ResetPasswordDto,
+  StaffLoginDto,
+  VerifyOtpDto,
+} from './auth.dto';
 
 @Injectable()
 export class AuthService {
@@ -290,5 +299,163 @@ export class AuthService {
       entityId: user.sub,
     });
     return { ...updated, demoMfaHint: enabled ? '654321' : null };
+  }
+
+  async registerConsumer(dto: RegisterUserDto, meta?: { userAgent?: string; ipAddress?: string }) {
+    const cleanPhone = dto.phone.trim();
+    const cleanEmail = dto.email?.trim().toLowerCase();
+    const existing = await this.prisma.consumer.findFirst({
+      where: {
+        OR: [{ mobile: cleanPhone }, ...(cleanEmail ? [{ email: cleanEmail }] : [])],
+      },
+    });
+    if (existing) {
+      throw new ConflictException(`Account already exists (${existing.consumerCode})`);
+    }
+    const branch = await this.prisma.branch.findFirst({ orderBy: { createdAt: 'asc' } });
+    if (!branch) throw new NotFoundException('No default branch configured');
+
+    const count = await this.prisma.consumer.count();
+    const consumerCode = formatBusinessCode('CON', count + 1, true);
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+
+    const consumer = await this.prisma.consumer.create({
+      data: {
+        consumerCode,
+        name: dto.name.trim(),
+        mobile: cleanPhone,
+        email: cleanEmail,
+        passwordHash,
+        state: dto.state?.trim() || branch.state,
+        district: dto.city?.trim() || branch.city,
+        city: dto.city?.trim() || branch.city,
+        pinCode: '302001',
+        fullAddress: `${dto.city?.trim() || branch.city}, ${dto.state?.trim() || branch.state}`,
+        consumerType: 'RESIDENTIAL',
+        branchId: branch.id,
+      },
+    });
+
+    const actor: AuthenticatedUser = {
+      sub: consumer.id,
+      actorType: 'CONSUMER',
+      role: ROLES.CONSUMER,
+      email: consumer.email || `${consumer.consumerCode}@portal.local`,
+      name: consumer.name,
+      branchId: consumer.branchId,
+    };
+
+    const tokens = await this.issueSessionTokens(actor, meta);
+    await this.auditLog.record({
+      actorType: 'CONSUMER',
+      actorId: consumer.id,
+      actorEmail: actor.email,
+      action: 'CONSUMER_REGISTER',
+      entityType: 'Consumer',
+      entityId: consumer.id,
+      details: { consumerCode },
+    });
+    return { ...tokens, consumerCode };
+  }
+
+  async changePassword(user: AuthenticatedUser, dto: ChangePasswordDto) {
+    if (user.actorType === 'EMPLOYEE') {
+      const emp = await this.prisma.employee.findUnique({ where: { id: user.sub } });
+      if (!emp) throw new NotFoundException('Employee not found');
+      const ok = await bcrypt.compare(dto.currentPassword, emp.passwordHash);
+      if (!ok) throw new UnauthorizedException('Current password is incorrect');
+      const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+      await this.prisma.employee.update({ where: { id: emp.id }, data: { passwordHash } });
+    } else {
+      const cons = await this.prisma.consumer.findUnique({ where: { id: user.sub } });
+      if (!cons) throw new NotFoundException('Consumer not found');
+      const ok = await bcrypt.compare(dto.currentPassword, cons.passwordHash);
+      if (!ok) throw new UnauthorizedException('Current password is incorrect');
+      const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+      await this.prisma.consumer.update({ where: { id: cons.id }, data: { passwordHash } });
+    }
+
+    await this.auditLog.record({
+      actorType: user.actorType,
+      actorId: user.sub,
+      actorEmail: user.email,
+      action: 'CHANGE_PASSWORD',
+      entityType: user.actorType === 'EMPLOYEE' ? 'Employee' : 'Consumer',
+      entityId: user.sub,
+    });
+
+    return { updated: true, message: 'Password updated successfully' };
+  }
+
+  async revokeSession(sessionId: string, user: AuthenticatedUser) {
+    const session = await this.prisma.authSession.findUnique({ where: { id: sessionId } });
+    if (!session) throw new NotFoundException('Session not found');
+    const ownsSession =
+      (user.actorType === 'EMPLOYEE' && session.employeeId === user.sub) ||
+      (user.actorType === 'CONSUMER' && session.consumerId === user.sub) ||
+      user.role === ROLES.SUPER_ADMIN ||
+      user.role === ROLES.ADMIN;
+    if (!ownsSession) throw new UnauthorizedException('Cannot revoke another user session');
+
+    await this.prisma.authSession.update({
+      where: { id: sessionId },
+      data: { revokedAt: new Date() },
+    });
+    return { revoked: true, sessionId };
+  }
+
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const id = dto.identifier.trim();
+    const emp = await this.prisma.employee.findUnique({ where: { email: id.toLowerCase() } });
+    const cons = !emp
+      ? await this.prisma.consumer.findFirst({
+          where: { OR: [{ email: id.toLowerCase() }, { mobile: id }, { consumerCode: id.toUpperCase() }] },
+        })
+      : null;
+
+    if (!emp && !cons) {
+      return { sent: true, message: 'If an account matches, a recovery OTP has been issued.', demoOtp: '654321' };
+    }
+
+    await this.auditLog.record({
+      actorType: emp ? 'EMPLOYEE' : 'CONSUMER',
+      actorId: (emp?.id || cons?.id)!,
+      actorEmail: (emp?.email || cons?.email || cons?.consumerCode)!,
+      action: 'PASSWORD_RESET_OTP_ISSUED',
+      entityType: emp ? 'Employee' : 'Consumer',
+      entityId: (emp?.id || cons?.id)!,
+    });
+
+    return {
+      sent: true,
+      message: 'Recovery OTP dispatched (use 654321 in local dev environment).',
+      demoOtp: '654321',
+    };
+  }
+
+  verifyOtp(dto: VerifyOtpDto) {
+    if (dto.otp.trim() !== '654321') {
+      throw new BadRequestException('Invalid OTP verification code');
+    }
+    return { verified: true, identifier: dto.identifier.trim() };
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    this.verifyOtp({ identifier: dto.identifier, otp: dto.otp });
+    const id = dto.identifier.trim();
+    const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+
+    const emp = await this.prisma.employee.findUnique({ where: { email: id.toLowerCase() } });
+    if (emp) {
+      await this.prisma.employee.update({ where: { id: emp.id }, data: { passwordHash } });
+      return { reset: true, actorType: 'EMPLOYEE' };
+    }
+
+    const cons = await this.prisma.consumer.findFirst({
+      where: { OR: [{ email: id.toLowerCase() }, { mobile: id }, { consumerCode: id.toUpperCase() }] },
+    });
+    if (!cons) throw new NotFoundException('Account not found');
+    await this.prisma.consumer.update({ where: { id: cons.id }, data: { passwordHash } });
+    return { reset: true, actorType: 'CONSUMER' };
   }
 }

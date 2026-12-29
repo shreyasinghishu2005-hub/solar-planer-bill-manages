@@ -55,7 +55,8 @@ solar-planer-bill-manages/
 ├── run_localhost.ps1                           # One-command local launcher (API + UI)
 ├── documentation/
 │   ├── backend-structure-sequence.md           # File-by-file backend sequence blueprint
-│   ├── database-and-rbac.md                    # 24 relational tables & 10-role RBAC matrix
+│   ├── database-and-rbac.md                    # 29 relational tables & 10-role RBAC matrix
+│   ├── rest-api-architecture.md                # Unified /api/v1 & /api REST API reference (A-P)
 │   └── solar-engineering-and-subsidy.md        # Sizing formulas & configurable subsidy rules
 ├── backend/                                    # Node.js + NestJS + Prisma API server
 │   ├── package.json
@@ -87,14 +88,15 @@ solar-planer-bill-manages/
 │           ├── reports/                        # Executive analytics across all 6 domains
 │           ├── monitoring/                     # Live/simulated solar generation inverter hook
 │           └── portal/                         # Consumer-isolated portal API
-└── frontend/                                   # Next.js + Tailwind CSS Admin & Consumer Portal
+└── frontend/                                   # Next.js + Tailwind CSS Sakura Botanical UI
     ├── package.json
     └── src/
         ├── app/
-        │   ├── page.tsx                        # Main ERP + CRM workspace (15 modules)
-        │   ├── login/page.tsx                  # Staff & Consumer unified sign-in
-        │   └── portal/page.tsx                 # Isolated Consumer Portal
-        ├── components/                         # Modular views for all 15 navigation items
+        │   ├── page.tsx                        # Main ERP + CRM workspace (16 modules)
+        │   ├── login/page.tsx                  # Split Sakura Botanical & Consumer Portal sign-in
+        │   ├── portal/page.tsx                 # Isolated Consumer Portal
+        │   └── architecture/page.tsx           # Interactive REST API Architecture Explorer
+        ├── components/                         # FloralBackdrop, ApiArchitectureView & all ERP tabs
         └── lib/                                # Typed API client, auth context & formatters
 ```
 
@@ -189,7 +191,8 @@ npm run start
 - **Admin & Employee Dashboard**: `http://127.0.0.1:3000`
 - **Unified Login**: `http://127.0.0.1:3000/login`
 - **Isolated Consumer Portal**: `http://127.0.0.1:3000/portal`
-- **Swagger REST API Docs**: `http://127.0.0.1:4000/api/docs`
+- **Interactive REST API Blueprint**: `http://127.0.0.1:3000/architecture`
+- **Swagger REST API Docs**: `http://127.0.0.1:4000/api/docs` (supports both `/api` and `/api/v1`)
 - **Health Check**: `http://127.0.0.1:4000/api/health`
 
 ### Seeded Demo Accounts

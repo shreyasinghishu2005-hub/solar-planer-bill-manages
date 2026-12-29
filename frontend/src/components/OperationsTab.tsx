@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Wrench, Package, AlertTriangle, Printer, CheckCircle2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Wrench, Package, AlertTriangle, Printer, CheckCircle2, ListTodo } from 'lucide-react';
 import { apiRequest, formatInr, openProtectedHtml } from '@/lib/api';
 
 export default function OperationsTab({
@@ -28,6 +28,10 @@ export default function OperationsTab({
   onReload: () => void;
 }) {
   const [msg, setMsg] = useState('');
+  const [taskProjectId, setTaskProjectId] = useState(projects[0]?.id || '');
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [taskTitle, setTaskTitle] = useState('');
+  const [taskPriority, setTaskPriority] = useState('MEDIUM');
   const [sched, setSched] = useState({
     projectId: projects[0]?.id || '',
     technicianTeam: 'Suresh Gowda, Field Crew A',
@@ -126,6 +130,41 @@ export default function OperationsTab({
     }
   }
 
+  async function loadTasks(pid: string) {
+    if (!pid) return;
+    const data = await apiRequest<any[]>(`/v1/projects/${pid}/tasks`).catch(() => []);
+    setTasks(data);
+  }
+
+  useEffect(() => {
+    const pid = taskProjectId || projects[0]?.id;
+    if (mode === 'installations' && pid) {
+      loadTasks(pid);
+    }
+  }, [mode, taskProjectId, projects.length]);
+
+  async function createTask(e: React.FormEvent) {
+    e.preventDefault();
+    const pid = taskProjectId || projects[0]?.id;
+    if (!pid || !taskTitle.trim()) return;
+    await apiRequest(`/v1/projects/${pid}/tasks`, {
+      method: 'POST',
+      body: JSON.stringify({ title: taskTitle, priority: taskPriority }),
+    });
+    setTaskTitle('');
+    setMsg('Project task created.');
+    loadTasks(pid);
+  }
+
+  async function toggleTaskStatus(taskId: string, nextStatus: string) {
+    const pid = taskProjectId || projects[0]?.id;
+    await apiRequest(`/v1/projects/tasks/${taskId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    if (pid) loadTasks(pid);
+  }
+
   if (mode === 'installations') {
     return (
       <div className="space-y-5">
@@ -196,6 +235,66 @@ export default function OperationsTab({
               </div>
             );
           })}
+        </div>
+
+        <div className="card p-5 space-y-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="font-bold text-slate-900 flex items-center gap-1.5 text-sm">
+              <ListTodo className="w-4 h-4 text-rose-500" /> Project Execution Tasks
+            </h4>
+            <select
+              className="input-field w-64 text-xs"
+              value={taskProjectId || projects[0]?.id || ''}
+              onChange={(e) => setTaskProjectId(e.target.value)}
+            >
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>{p.projectCode} — {p.title}</option>
+              ))}
+            </select>
+          </div>
+
+          <form onSubmit={createTask} className="grid sm:grid-cols-4 gap-2">
+            <input
+              className="input-field sm:col-span-2"
+              placeholder="New project task (e.g., Earthing Pit Testing)"
+              value={taskTitle}
+              onChange={(e) => setTaskTitle(e.target.value)}
+              required
+            />
+            <select className="input-field" value={taskPriority} onChange={(e) => setTaskPriority(e.target.value)}>
+              <option value="LOW">LOW</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="HIGH">HIGH</option>
+            </select>
+            <button type="submit" className="btn-primary text-xs">Add Task</button>
+          </form>
+
+          <div className="space-y-1.5">
+            {tasks.length === 0 ? (
+              <div className="text-slate-500">No tasks added for this project yet.</div>
+            ) : (
+              tasks.map((t) => (
+                <div key={t.id} className="rounded-xl bg-rose-50/50 border border-rose-200/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-semibold text-slate-900">{t.title}</span>
+                    <span className="ml-2 badge bg-amber-100 text-amber-800">{t.priority}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="badge bg-white border border-rose-200 text-slate-700">{t.status}</span>
+                    {t.status !== 'DONE' && (
+                      <button
+                        type="button"
+                        onClick={() => toggleTaskStatus(t.id, 'DONE')}
+                        className="rounded-lg bg-emerald-600 text-white px-2.5 py-1 text-[11px] font-semibold"
+                      >
+                        Mark Done
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
     );

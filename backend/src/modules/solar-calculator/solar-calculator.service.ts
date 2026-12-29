@@ -221,4 +221,36 @@ export class SolarCalculatorService {
 
     return { ...design, advisories: result.advisories };
   }
+
+  async getDesignById(id: string) {
+    const design = await this.prisma.solarDesign.findUnique({
+      where: { id },
+      include: { project: true, survey: true, designedBy: { select: { id: true, name: true, role: true } } },
+    });
+    if (!design) throw new NotFoundException('Solar design not found');
+    return design;
+  }
+
+  async getGenerationEstimate(id: string) {
+    const design = await this.getDesignById(id);
+    return {
+      designId: design.id,
+      designCode: design.designCode,
+      finalCapacityKw: design.finalCapacityKw,
+      monthlyGenKwh: design.calcMonthlyGenKwh,
+      annualGenKwh: design.calcAnnualGenKwh,
+      co2OffsetTonsYr: design.calcCo2OffsetTonsYr,
+    };
+  }
+
+  async getSavingsEstimate(id: string) {
+    const design = await this.getDesignById(id);
+    return {
+      designId: design.id,
+      designCode: design.designCode,
+      monthlySavingsInr: design.calcMonthlySavings,
+      annualSavingsInr: design.calcAnnualSavings,
+      paybackYears: design.calcPaybackYears,
+    };
+  }
 }

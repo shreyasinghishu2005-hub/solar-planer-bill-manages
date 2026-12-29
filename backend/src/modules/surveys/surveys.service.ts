@@ -91,4 +91,58 @@ export class SurveysService {
 
     return survey;
   }
+
+  async getById(id: string) {
+    const survey = await this.prisma.siteSurvey.findUnique({
+      where: { id },
+      include: { project: { include: { consumer: true } }, engineer: { select: { id: true, name: true, email: true } } },
+    });
+    if (!survey) throw new NotFoundException('Site survey not found');
+    return survey;
+  }
+
+  async update(id: string, dto: Partial<CreateSurveyDto>, actor: AuthenticatedUser) {
+    const existing = await this.prisma.siteSurvey.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Site survey not found');
+    const roofAreaSqFt =
+      dto.roofArea !== undefined
+        ? dto.areaUnit === 'SQ_M'
+          ? Number((dto.roofArea * 10.7639).toFixed(1))
+          : dto.roofArea
+        : existing.roofAreaSqFt;
+
+    const updated = await this.prisma.siteSurvey.update({
+      where: { id },
+      data: {
+        roofAreaSqFt,
+        roofDirection: dto.roofDirection ?? existing.roofDirection,
+        roofType: dto.roofType ?? existing.roofType,
+        shadowPercentage: dto.shadowPercentage ?? existing.shadowPercentage,
+        gpsLat: dto.gpsLat ?? existing.gpsLat,
+        gpsLng: dto.gpsLng ?? existing.gpsLng,
+        monthlyUnitsKwh: dto.monthlyUnitsKwh ?? existing.monthlyUnitsKwh,
+        averageBillAmount: dto.averageBillAmount ?? existing.averageBillAmount,
+        connectionType: dto.connectionType ?? existing.connectionType,
+        notes: dto.notes ?? existing.notes,
+        status: dto.status ?? existing.status,
+      },
+    });
+
+    if (dto.status === 'COMPLETED' && existing.status !== 'COMPLETED') {
+      await this.prisma.project.update({
+        where: { id: existing.projectId },
+        data: { status: 'SOLAR_PLANNING' },
+      });
+    }
+
+    await this.auditLog.record({
+      actorType: 'EMPLOYEE',
+      actorId: actor.sub,
+      actorEmail: actor.email,
+      action: 'UPDATE_SITE_SURVEY',
+      entityType: 'SiteSurvey',
+      entityId: id,
+    });
+    return updated;
+  }
 }

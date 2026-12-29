@@ -60,6 +60,9 @@ model Employee {
   serviceTickets      ServiceTicket[]      @relation("TicketTechnician")
   communicationLogs   CommunicationLog[]   @relation("CommunicationAuthor")
   uploadedDocuments   Document[]           @relation("DocumentUploader")
+  assignedTasks       ProjectTask[]        @relation("TaskAssignee")
+  leadFollowUps       LeadFollowUp[]       @relation("FollowUpAuthor")
+  maintenanceVisits   MaintenanceVisit[]   @relation("MaintenanceTechnician")
 
   @@map("employees")
 }
@@ -127,6 +130,7 @@ model Consumer {
   amcContracts        AmcContract[]
   generationLogs      SolarGenerationLog[]
   documents           Document[]
+  maintenanceVisits   MaintenanceVisit[]
 
   @@map("consumers")
 }
@@ -176,6 +180,7 @@ model Lead {
   assignedTo        Employee?          @relation("LeadAssignee", fields: [assignedToId], references: [id])
   branch            Branch             @relation(fields: [branchId], references: [id])
   communicationLogs CommunicationLog[]
+  followUps         LeadFollowUp[]
 
   @@map("leads")
 }
@@ -237,6 +242,8 @@ model Project {
   amcContracts        AmcContract[]
   generationLogs      SolarGenerationLog[]
   documents           Document[]
+  tasks               ProjectTask[]
+  maintenanceVisits   MaintenanceVisit[]
 
   @@map("projects")
 }
@@ -712,6 +719,7 @@ model ServiceTicket {
   consumer           Consumer  @relation(fields: [consumerId], references: [id], onDelete: Cascade)
   project            Project?  @relation(fields: [projectId], references: [id])
   assignedTechnician Employee? @relation("TicketTechnician", fields: [assignedTechnicianId], references: [id])
+  comments           TicketComment[]
 
   @@map("service_tickets")
 }
@@ -749,8 +757,9 @@ model AmcContract {
   status                String    @default("ACTIVE") // ACTIVE | RENEWAL_DUE | EXPIRED
   createdAt             DateTime  @default(now())
 
-  consumer Consumer @relation(fields: [consumerId], references: [id], onDelete: Cascade)
-  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  consumer          Consumer           @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  project           Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  maintenanceVisits MaintenanceVisit[]
 
   @@map("amc_contracts")
 }
@@ -820,4 +829,86 @@ model AuditLog {
   createdAt   DateTime @default(now())
 
   @@map("audit_logs")
+}
+
+model ProjectTask {
+  id           String    @id @default(cuid())
+  projectId    String
+  title        String
+  description  String?
+  status       String    @default("TODO") // TODO | IN_PROGRESS | DONE
+  priority     String    @default("MEDIUM") // LOW | MEDIUM | HIGH
+  assignedToId String?
+  dueDate      DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignedTo Employee? @relation("TaskAssignee", fields: [assignedToId], references: [id])
+
+  @@map("project_tasks")
+}
+
+model LeadFollowUp {
+  id             String    @id @default(cuid())
+  leadId         String
+  employeeId     String?
+  channel        String    @default("PHONE") // PHONE | WHATSAPP | EMAIL | IN_PERSON
+  outcome        String
+  notes          String
+  nextFollowUpAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  lead     Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  employee Employee? @relation("FollowUpAuthor", fields: [employeeId], references: [id])
+
+  @@map("lead_follow_ups")
+}
+
+model TicketComment {
+  id         String   @id @default(cuid())
+  ticketId   String
+  authorType String   // EMPLOYEE | CONSUMER
+  authorName String
+  comment    String
+  createdAt  DateTime @default(now())
+
+  ticket ServiceTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@map("ticket_comments")
+}
+
+model MaintenanceVisit {
+  id            String   @id @default(cuid())
+  visitCode     String   @unique
+  consumerId    String
+  projectId     String
+  amcContractId String?
+  technicianId  String?
+  scheduledDate DateTime
+  status        String   @default("SCHEDULED") // SCHEDULED | COMPLETED | CANCELLED
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  consumer    Consumer     @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  amcContract AmcContract? @relation(fields: [amcContractId], references: [id])
+  technician  Employee?    @relation("MaintenanceTechnician", fields: [technicianId], references: [id])
+
+  @@map("maintenance_visits")
+}
+
+model NotificationPreference {
+  id              String   @id @default(cuid())
+  actorType       String
+  actorId         String
+  inAppEnabled    Boolean  @default(true)
+  emailEnabled    Boolean  @default(true)
+  whatsappEnabled Boolean  @default(true)
+  smsEnabled      Boolean  @default(false)
+  updatedAt       DateTime @updatedAt
+
+  @@unique([actorType, actorId])
+  @@map("notification_preferences")
 }

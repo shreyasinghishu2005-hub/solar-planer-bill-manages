@@ -73,3 +73,28 @@ export class CreateAmcDto {
   @Min(1)
   visitsPerYear!: number;
 }
+
+export class CreateMaintenanceVisitDto {
+  @IsString()
+  projectId!: string;
+
+  @IsOptional()
+  @IsString()
+  amcContractId?: string;
+
+  @IsOptional()
+  @IsString()
+  technicianId?: string;
+
+  @IsString()
+  scheduledDate!: string;
+
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+export class AddTicketCommentDto {
+  @IsString()
+  comment!: string;
+}

@@ -97,6 +97,15 @@ export class SubsidiesService {
     });
   }
 
+  async getApplicationById(id: string) {
+    const app = await this.prisma.subsidyApplication.findUnique({
+      where: { id },
+      include: { consumer: true, project: true, scheme: true },
+    });
+    if (!app) throw new NotFoundException('Subsidy application not found');
+    return app;
+  }
+
   async createApplication(dto: CreateSubsidyApplicationDto, actor: AuthenticatedUser) {
     const project = await this.prisma.project.findUnique({
       where: { id: dto.projectId },

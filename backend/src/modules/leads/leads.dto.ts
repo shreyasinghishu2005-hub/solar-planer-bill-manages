@@ -50,7 +50,7 @@ export class CreateLeadDto {
 
 export class UpdateLeadDto {
   @IsOptional()
-  @IsIn(['NEW', 'CONTACTED', 'QUALIFIED', 'SURVEY_SCHEDULED', 'QUOTED', 'WON', 'LOST'])
+  @IsIn(['NEW', 'CONTACTED', 'QUALIFIED', 'SITE_SURVEY', 'SURVEY_SCHEDULED', 'QUOTATION', 'QUOTED', 'WON', 'LOST'])
   status?: string;
 
   @IsOptional()
@@ -60,6 +60,22 @@ export class UpdateLeadDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @IsOptional()
+  @IsString()
+  nextFollowUpAt?: string;
+}
+
+export class CreateLeadFollowUpDto {
+  @IsOptional()
+  @IsIn(['PHONE', 'WHATSAPP', 'EMAIL', 'IN_PERSON'])
+  channel?: string;
+
+  @IsString()
+  outcome!: string;
+
+  @IsString()
+  notes!: string;
 
   @IsOptional()
   @IsString()

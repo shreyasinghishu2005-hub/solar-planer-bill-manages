@@ -6,8 +6,12 @@ import { AuthenticatedUser } from '../../common/decorators/current-user.decorato
 import { formatBusinessCode } from '../../common/utils/id-generator.util';
 import {
   CreateInstallationDto,
+  CreateProjectDto,
+  CreateProjectTaskDto,
   UpdateInstallationDto,
+  UpdateProjectDto,
   UpdateProjectStatusDto,
+  UpdateProjectTaskDto,
 } from './projects-installations.dto';
 
 @Injectable()
@@ -244,6 +248,178 @@ export class ProjectsInstallationsService {
     });
 
     return updated;
+  }
+
+  async createProject(dto: CreateProjectDto, actor: AuthenticatedUser) {
+    const consumer = await this.prisma.consumer.findFirst({
+      where: { OR: [{ id: dto.consumerId }, { consumerCode: dto.consumerId }] },
+    });
+    if (!consumer) throw new NotFoundException('Consumer not found');
+
+    const count = await this.prisma.project.count();
+    const projectCode = formatBusinessCode('PRJ', count + 1, true);
+    const project = await this.prisma.project.create({
+      data: {
+        projectCode,
+        title: dto.title.trim(),
+        consumerId: consumer.id,
+        branchId: consumer.branchId,
+        assignedManagerId: dto.assignedManagerId ?? actor.sub,
+        status: 'REGISTERED',
+        systemType: dto.systemType ?? 'ON_GRID',
+        capacityKw: dto.capacityKw ?? consumer.solarRequirementKw ?? 3,
+      },
+      include: { consumer: true },
+    });
+
+    await this.auditLog.record({
+      actorType: 'EMPLOYEE',
+      actorId: actor.sub,
+      actorEmail: actor.email,
+      action: 'CREATE_PROJECT',
+      entityType: 'Project',
+      entityId: project.id,
+      details: { projectCode, consumerCode: consumer.consumerCode },
+    });
+
+    return project;
+  }
+
+  async getProjectById(id: string) {
+    const project = await this.prisma.project.findFirst({
+      where: { OR: [{ id }, { projectCode: id }] },
+      include: {
+        consumer: { select: { id: true, consumerCode: true, name: true, mobile: true, city: true } },
+        assignedManager: { select: { id: true, name: true, role: true } },
+        siteSurveys: true,
+        solarDesigns: true,
+        quotations: true,
+        orders: true,
+        installation: true,
+        payments: true,
+        tasks: {
+          include: { assignedTo: { select: { id: true, name: true, role: true } } },
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    return project;
+  }
+
+  async updateProject(id: string, dto: UpdateProjectDto, actor: AuthenticatedUser) {
+    const existing = await this.prisma.project.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Project not found');
+    const updated = await this.prisma.project.update({
+      where: { id },
+      data: {
+        title: dto.title ?? existing.title,
+        systemType: dto.systemType ?? existing.systemType,
+        capacityKw: dto.capacityKw ?? existing.capacityKw,
+        assignedManagerId: dto.assignedManagerId ?? existing.assignedManagerId,
+        status: dto.status ?? existing.status,
+      },
+    });
+    await this.auditLog.record({
+      actorType: 'EMPLOYEE',
+      actorId: actor.sub,
+      actorEmail: actor.email,
+      action: 'UPDATE_PROJECT',
+      entityType: 'Project',
+      entityId: id,
+    });
+    return updated;
+  }
+
+  async getProjectTimeline(id: string) {
+    const p = await this.getProjectById(id);
+    const events: Array<{ timestamp: Date; stage: string; title: string }> = [
+      { timestamp: p.createdAt, stage: 'REGISTERED', title: `Project ${p.projectCode} created` },
+    ];
+    for (const s of p.siteSurveys) {
+      events.push({ timestamp: s.createdAt, stage: 'SITE_SURVEY', title: `Survey ${s.surveyCode} (${s.status})` });
+    }
+    for (const d of p.solarDesigns) {
+      events.push({ timestamp: d.createdAt, stage: 'SOLAR_PLANNING', title: `Design ${d.designCode} v${d.version} (${d.finalCapacityKw} kW)` });
+    }
+    for (const q of p.quotations) {
+      events.push({ timestamp: q.createdAt, stage: 'QUOTATION', title: `Quotation ${q.quotationCode} v${q.version} (${q.status})` });
+    }
+    for (const o of p.orders) {
+      events.push({ timestamp: o.createdAt, stage: 'ORDER_CONFIRMED', title: `Order ${o.orderCode} (${o.contractStatus})` });
+    }
+    if (p.installation) {
+      events.push({
+        timestamp: p.installation.createdAt,
+        stage: 'INSTALLATION',
+        title: `Installation ${p.installation.installationCode} (${p.installation.progressStatus})`,
+      });
+    }
+    for (const pay of p.payments) {
+      events.push({
+        timestamp: pay.createdAt,
+        stage: 'PAYMENT',
+        title: `Payment ${pay.paymentCode} — ₹${pay.amount.toLocaleString('en-IN')}`,
+      });
+    }
+    events.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+    return { projectCode: p.projectCode, status: p.status, events };
+  }
+
+  async listProjectTasks(projectId: string) {
+    return this.prisma.projectTask.findMany({
+      where: { projectId },
+      include: { assignedTo: { select: { id: true, name: true, role: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async createProjectTask(projectId: string, dto: CreateProjectTaskDto, actor: AuthenticatedUser) {
+    const project = await this.prisma.project.findUnique({ where: { id: projectId } });
+    if (!project) throw new NotFoundException('Project not found');
+    const task = await this.prisma.projectTask.create({
+      data: {
+        projectId,
+        title: dto.title.trim(),
+        description: dto.description,
+        priority: dto.priority ?? 'MEDIUM',
+        assignedToId: dto.assignedToId ?? actor.sub,
+        dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
+      },
+      include: { assignedTo: { select: { id: true, name: true, role: true } } },
+    });
+    return task;
+  }
+
+  async updateProjectTask(taskId: string, dto: UpdateProjectTaskDto) {
+    const existing = await this.prisma.projectTask.findUnique({ where: { id: taskId } });
+    if (!existing) throw new NotFoundException('Task not found');
+    return this.prisma.projectTask.update({
+      where: { id: taskId },
+      data: {
+        status: dto.status ?? existing.status,
+        priority: dto.priority ?? existing.priority,
+        assignedToId: dto.assignedToId ?? existing.assignedToId,
+      },
+      include: { assignedTo: { select: { id: true, name: true, role: true } } },
+    });
+  }
+
+  async getInstallationById(id: string) {
+    const inst = await this.prisma.installation.findUnique({
+      where: { id },
+      include: {
+        project: {
+          include: {
+            consumer: { select: { id: true, consumerCode: true, name: true, mobile: true, city: true } },
+            materialAllocations: { include: { product: true } },
+          },
+        },
+        projectManager: { select: { id: true, name: true, email: true } },
+      },
+    });
+    if (!inst) throw new NotFoundException('Installation not found');
+    return inst;
   }
 
   async renderCertificateHtml(id: string): Promise<string> {

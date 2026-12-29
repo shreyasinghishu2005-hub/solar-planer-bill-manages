@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ShieldAlert, UsersRound, BarChart3, Settings, Lock } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ShieldAlert, UsersRound, BarChart3, Settings, Lock, CalendarClock, BellRing, KeyRound } from 'lucide-react';
 import { apiRequest, formatInr } from '@/lib/api';
 
 export default function ServiceAndAdminTab({
@@ -32,6 +32,10 @@ export default function ServiceAndAdminTab({
   onReload: () => void;
 }) {
   const [msg, setMsg] = useState('');
+  const [visits, setVisits] = useState<any[]>([]);
+  const [visitForm, setVisitForm] = useState({ projectId: projects[0]?.id || '', scheduledDate: '2027-01-10', notes: '' });
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [prefs, setPrefs] = useState<any>(null);
   const [tForm, setTForm] = useState({
     consumerId: consumers[0]?.id || '',
     projectId: projects[0]?.id || '',
@@ -86,6 +90,44 @@ export default function ServiceAndAdminTab({
     setMsg(`Created Staff Member ${res.employeeCode} (${res.role})`);
     setEmpForm({ ...empForm, name: '', email: '', phone: '' });
     onReload();
+  }
+
+  useEffect(() => {
+    if (mode === 'service') {
+      apiRequest<any[]>('/v1/maintenance-visits').then(setVisits).catch(() => {});
+    }
+    if (mode === 'settings') {
+      apiRequest<any[]>('/v1/auth/sessions').then(setSessions).catch(() => {});
+      apiRequest<any>('/v1/notifications/preferences').then(setPrefs).catch(() => {});
+    }
+  }, [mode]);
+
+  async function scheduleVisit(e: React.FormEvent) {
+    e.preventDefault();
+    const pid = visitForm.projectId || projects[0]?.id;
+    if (!pid) return;
+    await apiRequest('/v1/maintenance-visits', {
+      method: 'POST',
+      body: JSON.stringify({ ...visitForm, projectId: pid }),
+    });
+    setVisitForm({ ...visitForm, notes: '' });
+    setMsg('Preventive maintenance visit scheduled.');
+    apiRequest<any[]>('/v1/maintenance-visits').then(setVisits).catch(() => {});
+  }
+
+  async function revokeSession(sessionId: string) {
+    await apiRequest(`/v1/auth/sessions/${sessionId}`, { method: 'DELETE' });
+    setMsg('Session revoked.');
+    apiRequest<any[]>('/v1/auth/sessions').then(setSessions).catch(() => {});
+  }
+
+  async function togglePref(field: string, val: boolean) {
+    const updated = await apiRequest<any>('/v1/notifications/preferences', {
+      method: 'PUT',
+      body: JSON.stringify({ [field]: val }),
+    });
+    setPrefs(updated);
+    setMsg('Notification preferences updated.');
   }
 
   if (mode === 'service') {
@@ -170,6 +212,35 @@ export default function ServiceAndAdminTab({
               </div>
             ))}
           </div>
+        </div>
+
+        <div className="card p-4 space-y-3 text-xs">
+          <h4 className="font-bold text-slate-900 flex items-center gap-1.5">
+            <CalendarClock className="w-4 h-4 text-rose-500" /> Schedule Preventive Maintenance Visits ({visits.length})
+          </h4>
+          <form onSubmit={scheduleVisit} className="grid sm:grid-cols-4 gap-2">
+            <select className="input-field" value={visitForm.projectId || projects[0]?.id} onChange={(e) => setVisitForm({ ...visitForm, projectId: e.target.value })}>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>{p.projectCode} — {p.consumer?.name}</option>
+              ))}
+            </select>
+            <input type="date" className="input-field" value={visitForm.scheduledDate} onChange={(e) => setVisitForm({ ...visitForm, scheduledDate: e.target.value })} required />
+            <input className="input-field" placeholder="Visit Notes" value={visitForm.notes} onChange={(e) => setVisitForm({ ...visitForm, notes: e.target.value })} />
+            <button type="submit" className="btn-primary text-xs">Schedule Visit</button>
+          </form>
+          {visits.length > 0 && (
+            <div className="grid sm:grid-cols-2 gap-2">
+              {visits.map((v) => (
+                <div key={v.id} className="rounded-xl bg-rose-50/50 border border-rose-200/70 p-2.5 flex justify-between">
+                  <div>
+                    <div className="font-bold text-rose-700">{v.visitCode} · {v.project?.projectCode}</div>
+                    <div className="text-slate-600">{v.consumer?.name} · {v.scheduledDate?.slice(0, 10)}</div>
+                  </div>
+                  <span className="badge bg-white border border-rose-200 text-slate-700 h-fit">{v.status}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -285,6 +356,62 @@ export default function ServiceAndAdminTab({
 
   return (
     <div className="space-y-5">
+      {msg && <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">{msg}</div>}
+      <div className="grid md:grid-cols-2 gap-4 text-xs">
+        <div className="card p-5 space-y-3">
+          <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
+            <KeyRound className="w-4 h-4 text-rose-500" /> Active Auth Sessions ({sessions.length})
+          </h3>
+          <div className="space-y-2 max-h-60 overflow-y-auto">
+            {sessions.map((s) => (
+              <div key={s.id} className="rounded-xl border border-rose-200/70 bg-rose-50/40 p-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div className="font-semibold text-slate-900">{s.actorType} · {s.ipAddress || 'localhost'}</div>
+                  <div className="text-[11px] text-slate-500">{new Date(s.createdAt).toLocaleString()} {s.revokedAt ? '· REVOKED' : '· ACTIVE'}</div>
+                </div>
+                {!s.revokedAt && (
+                  <button type="button" onClick={() => revokeSession(s.id)} className="btn-secondary text-[11px] py-1 px-2.5">
+                    Revoke
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="card p-5 space-y-3">
+          <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
+            <BellRing className="w-4 h-4 text-teal-600" /> Notification Channel Preferences
+          </h3>
+          {prefs ? (
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                { key: 'inAppEnabled', label: 'In-App Alerts' },
+                { key: 'emailEnabled', label: 'Email Dispatch' },
+                { key: 'whatsappEnabled', label: 'WhatsApp Updates' },
+                { key: 'smsEnabled', label: 'SMS Alerts' },
+              ].map((ch) => (
+                <button
+                  key={ch.key}
+                  type="button"
+                  onClick={() => togglePref(ch.key, !prefs[ch.key])}
+                  className={`rounded-xl border p-3 text-left transition ${
+                    prefs[ch.key]
+                      ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
+                      : 'bg-white border-rose-200 text-slate-600'
+                  }`}
+                >
+                  <div className="font-semibold">{ch.label}</div>
+                  <div className="text-[11px] mt-0.5">{prefs[ch.key] ? 'Enabled' : 'Disabled'}</div>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="text-slate-500">Loading notification preferences...</div>
+          )}
+        </div>
+      </div>
+
       <div className="card p-5 space-y-3">
         <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
           <Lock className="w-4 h-4 text-violet-600" /> 10-Role Access Control (RBAC) Matrix

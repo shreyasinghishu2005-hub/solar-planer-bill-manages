@@ -176,4 +176,79 @@ export class BranchesEmployeesService {
   markNotificationRead(id: string) {
     return this.automation.markAsRead(id);
   }
+
+  async getEmployeeById(id: string) {
+    const emp = await this.prisma.employee.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        employeeCode: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        branchId: true,
+        mfaEnabled: true,
+        status: true,
+        lastLoginAt: true,
+        createdAt: true,
+        branch: true,
+      },
+    });
+    if (!emp) throw new NotFoundException('Employee not found');
+    return emp;
+  }
+
+  async sendNotification(
+    dto: { title: string; message: string; recipientRole?: string; channel?: 'IN_APP' | 'WHATSAPP' | 'EMAIL' | 'SMS' },
+    actor: AuthenticatedUser,
+  ) {
+    return this.automation.trigger({
+      eventType: 'NEW_ENQUIRY',
+      title: dto.title,
+      message: dto.message,
+      recipientType: 'ROLE',
+      recipientRole: dto.recipientRole || 'ADMIN',
+      channel: dto.channel || 'IN_APP',
+      employeeId: actor.sub,
+    });
+  }
+
+  async getNotificationPreferences(user: AuthenticatedUser) {
+    return this.prisma.notificationPreference.upsert({
+      where: { actorType_actorId: { actorType: user.actorType, actorId: user.sub } },
+      update: {},
+      create: {
+        actorType: user.actorType,
+        actorId: user.sub,
+        inAppEnabled: true,
+        emailEnabled: true,
+        whatsappEnabled: true,
+        smsEnabled: false,
+      },
+    });
+  }
+
+  async updateNotificationPreferences(
+    user: AuthenticatedUser,
+    dto: { inAppEnabled?: boolean; emailEnabled?: boolean; whatsappEnabled?: boolean; smsEnabled?: boolean },
+  ) {
+    return this.prisma.notificationPreference.upsert({
+      where: { actorType_actorId: { actorType: user.actorType, actorId: user.sub } },
+      update: {
+        ...(dto.inAppEnabled !== undefined ? { inAppEnabled: dto.inAppEnabled } : {}),
+        ...(dto.emailEnabled !== undefined ? { emailEnabled: dto.emailEnabled } : {}),
+        ...(dto.whatsappEnabled !== undefined ? { whatsappEnabled: dto.whatsappEnabled } : {}),
+        ...(dto.smsEnabled !== undefined ? { smsEnabled: dto.smsEnabled } : {}),
+      },
+      create: {
+        actorType: user.actorType,
+        actorId: user.sub,
+        inAppEnabled: dto.inAppEnabled ?? true,
+        emailEnabled: dto.emailEnabled ?? true,
+        whatsappEnabled: dto.whatsappEnabled ?? true,
+        smsEnabled: dto.smsEnabled ?? false,
+      },
+    });
+  }
 }

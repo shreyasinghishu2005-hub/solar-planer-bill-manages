@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Sparkles, ArrowRightCircle, Compass } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Sparkles, ArrowRightCircle, Compass, MessageSquarePlus, BarChart2 } from 'lucide-react';
 import { apiRequest, formatInr } from '@/lib/api';
 
 export default function LeadsAndSurveysTab({
@@ -20,6 +20,10 @@ export default function LeadsAndSurveysTab({
   onReload: () => void;
 }) {
   const [msg, setMsg] = useState('');
+  const [leadAnalytics, setLeadAnalytics] = useState<any>(null);
+  const [followUpLeadId, setFollowUpLeadId] = useState('');
+  const [followUps, setFollowUps] = useState<any[]>([]);
+  const [followUpForm, setFollowUpForm] = useState({ channel: 'PHONE', outcome: 'Interested', notes: '' });
   const [leadForm, setLeadForm] = useState({
     source: 'WHATSAPP',
     consumerName: '',
@@ -113,10 +117,54 @@ export default function LeadsAndSurveysTab({
     onReload();
   }
 
+  useEffect(() => {
+    if (mode === 'leads') {
+      apiRequest<any>('/v1/leads/analytics').then(setLeadAnalytics).catch(() => {});
+    }
+  }, [mode, leads.length]);
+
+  async function loadLeadFollowUps(leadId: string) {
+    setFollowUpLeadId(leadId);
+    const list = await apiRequest<any[]>(`/v1/leads/${leadId}/follow-ups`);
+    setFollowUps(list);
+  }
+
+  async function submitFollowUp(e: React.FormEvent) {
+    e.preventDefault();
+    if (!followUpLeadId) return;
+    await apiRequest(`/v1/leads/${followUpLeadId}/follow-ups`, {
+      method: 'POST',
+      body: JSON.stringify(followUpForm),
+    });
+    setFollowUpForm({ ...followUpForm, notes: '' });
+    setMsg('Lead follow-up recorded.');
+    loadLeadFollowUps(followUpLeadId);
+  }
+
   if (mode === 'leads') {
     return (
       <div className="space-y-5">
         {msg && <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">{msg}</div>}
+        {leadAnalytics && (
+          <div className="grid sm:grid-cols-4 gap-3 text-xs">
+            <div className="card p-3.5 bg-gradient-to-br from-white to-rose-50/75">
+              <div className="text-rose-700 font-semibold flex items-center gap-1"><BarChart2 className="w-3.5 h-3.5" /> Total Leads</div>
+              <div className="text-xl font-bold text-slate-900 mt-1">{leadAnalytics.totalLeads}</div>
+            </div>
+            <div className="card p-3.5 bg-gradient-to-br from-white to-emerald-50/75">
+              <div className="text-emerald-700 font-semibold">Won Conversions</div>
+              <div className="text-xl font-bold text-emerald-800 mt-1">{leadAnalytics.wonCount} ({leadAnalytics.conversionRatePercent}%)</div>
+            </div>
+            <div className="card p-3.5 bg-gradient-to-br from-white to-amber-50/75">
+              <div className="text-amber-700 font-semibold">Avg AI Lead Score</div>
+              <div className="text-xl font-bold text-amber-800 mt-1">{leadAnalytics.averageAiScore}/100</div>
+            </div>
+            <div className="card p-3.5 bg-gradient-to-br from-white to-violet-50/75">
+              <div className="text-violet-700 font-semibold">Pipeline Breakdown</div>
+              <div className="text-[11px] text-slate-700 mt-1 truncate">{Object.entries(leadAnalytics.byStatus || {}).map(([k, v]) => `${k}:${v}`).join(' · ')}</div>
+            </div>
+          </div>
+        )}
         <form onSubmit={createLead} className="card p-5 space-y-3">
           <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
             <Sparkles className="w-4 h-4 text-violet-600" /> Capture New Lead (Auto AI Scoring & Duplicate Consumer Match)
@@ -184,6 +232,13 @@ export default function LeadsAndSurveysTab({
                   </td>
                   <td className="p-3 space-x-2">
                     <span className="badge bg-slate-100 text-slate-800">{l.status}</span>
+                    <button
+                      type="button"
+                      onClick={() => loadLeadFollowUps(l.id)}
+                      className="inline-flex items-center gap-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 px-2 py-1 text-[11px] font-semibold"
+                    >
+                      <MessageSquarePlus className="w-3 h-3" /> Follow-ups
+                    </button>
                     {l.status !== 'WON' && (
                       <button
                         onClick={() => convertLead(l.id)}
@@ -198,6 +253,38 @@ export default function LeadsAndSurveysTab({
             </tbody>
           </table>
         </div>
+
+        {followUpLeadId && (
+          <div className="card p-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <h4 className="font-bold text-slate-900">Lead Follow-Up History & Logger</h4>
+              <button type="button" onClick={() => setFollowUpLeadId('')} className="text-rose-600 font-semibold">Close</button>
+            </div>
+            <form onSubmit={submitFollowUp} className="grid sm:grid-cols-4 gap-2">
+              <select className="input-field" value={followUpForm.channel} onChange={(e) => setFollowUpForm({ ...followUpForm, channel: e.target.value })}>
+                <option value="PHONE">Phone Call</option>
+                <option value="WHATSAPP">WhatsApp</option>
+                <option value="EMAIL">Email</option>
+                <option value="IN_PERSON">In Person</option>
+              </select>
+              <input className="input-field" placeholder="Outcome*" value={followUpForm.outcome} onChange={(e) => setFollowUpForm({ ...followUpForm, outcome: e.target.value })} required />
+              <input className="input-field" placeholder="Follow-up Notes*" value={followUpForm.notes} onChange={(e) => setFollowUpForm({ ...followUpForm, notes: e.target.value })} required />
+              <button type="submit" className="btn-primary text-xs">Log Follow-Up</button>
+            </form>
+            <div className="space-y-1.5">
+              {followUps.length === 0 ? (
+                <div className="text-slate-500">No follow-ups logged yet for this lead.</div>
+              ) : (
+                followUps.map((f) => (
+                  <div key={f.id} className="rounded-lg bg-rose-50/50 border border-rose-200/70 px-3 py-2 flex justify-between">
+                    <span><strong>{f.channel}</strong> · {f.outcome}: {f.notes}</span>
+                    <span className="text-slate-500">{f.employee?.name || 'Staff'}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
       </div>
     );
   }

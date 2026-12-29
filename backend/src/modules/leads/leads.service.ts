@@ -5,7 +5,7 @@ import { AuditLogService } from '../../common/services/audit-log.service';
 import { AutomationService } from '../../common/services/automation.service';
 import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { formatBusinessCode } from '../../common/utils/id-generator.util';
-import { ConvertLeadDto, CreateLeadDto, UpdateLeadDto } from './leads.dto';
+import { ConvertLeadDto, CreateLeadDto, CreateLeadFollowUpDto, UpdateLeadDto } from './leads.dto';
 
 @Injectable()
 export class LeadsService {
@@ -251,5 +251,83 @@ export class LeadsService {
     });
 
     return { consumer, project, reusedExistingConsumer: !createdNewConsumer };
+  }
+
+  async getById(id: string) {
+    const lead = await this.prisma.lead.findUnique({
+      where: { id },
+      include: {
+        consumer: { select: { id: true, consumerCode: true, name: true } },
+        assignedTo: { select: { id: true, name: true, role: true } },
+        followUps: {
+          include: { employee: { select: { id: true, name: true } } },
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+    });
+    if (!lead) throw new NotFoundException('Lead not found');
+    return lead;
+  }
+
+  async addFollowUp(leadId: string, dto: CreateLeadFollowUpDto, actor: AuthenticatedUser) {
+    const lead = await this.prisma.lead.findUnique({ where: { id: leadId } });
+    if (!lead) throw new NotFoundException('Lead not found');
+
+    const followUp = await this.prisma.leadFollowUp.create({
+      data: {
+        leadId,
+        employeeId: actor.sub,
+        channel: dto.channel || 'PHONE',
+        outcome: dto.outcome,
+        notes: dto.notes,
+        nextFollowUpAt: dto.nextFollowUpAt ? new Date(dto.nextFollowUpAt) : null,
+      },
+      include: { employee: { select: { id: true, name: true } } },
+    });
+
+    if (dto.nextFollowUpAt) {
+      await this.prisma.lead.update({
+        where: { id: leadId },
+        data: { nextFollowUpAt: new Date(dto.nextFollowUpAt) },
+      });
+    }
+
+    return followUp;
+  }
+
+  async listFollowUps(leadId: string) {
+    const lead = await this.prisma.lead.findUnique({ where: { id: leadId } });
+    if (!lead) throw new NotFoundException('Lead not found');
+    return this.prisma.leadFollowUp.findMany({
+      where: { leadId },
+      include: { employee: { select: { id: true, name: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getAnalytics() {
+    const leads = await this.prisma.lead.findMany();
+    const byStatus: Record<string, number> = {};
+    const byCategory: Record<string, number> = {};
+    const bySource: Record<string, number> = {};
+    let totalScore = 0;
+
+    for (const l of leads) {
+      byStatus[l.status] = (byStatus[l.status] || 0) + 1;
+      byCategory[l.aiCategory] = (byCategory[l.aiCategory] || 0) + 1;
+      bySource[l.source] = (bySource[l.source] || 0) + 1;
+      totalScore += l.aiScore;
+    }
+
+    const wonCount = byStatus['WON'] || 0;
+    return {
+      totalLeads: leads.length,
+      wonCount,
+      conversionRatePercent: leads.length > 0 ? Number(((wonCount / leads.length) * 100).toFixed(1)) : 0,
+      averageAiScore: leads.length > 0 ? Math.round(totalScore / leads.length) : 0,
+      byStatus,
+      byCategory,
+      bySource,
+    };
   }
 }

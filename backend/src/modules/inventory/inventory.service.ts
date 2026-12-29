@@ -350,4 +350,80 @@ export class InventoryService {
       take: 80,
     });
   }
+
+  async updateProduct(id: string, dto: Partial<CreateProductDto>, actor: AuthenticatedUser) {
+    const existing = await this.prisma.product.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Product not found');
+    const updated = await this.prisma.product.update({
+      where: { id },
+      data: {
+        name: dto.name ?? existing.name,
+        brand: dto.brand ?? existing.brand,
+        model: dto.model ?? existing.model,
+        unitPrice: dto.unitPrice ?? existing.unitPrice,
+        gstPercent: dto.gstPercent ?? existing.gstPercent,
+        warrantyMonths: dto.warrantyMonths ?? existing.warrantyMonths,
+        reorderLevel: dto.reorderLevel ?? existing.reorderLevel,
+        specifications: dto.specifications ?? existing.specifications,
+      },
+    });
+    await this.auditLog.record({
+      actorType: 'EMPLOYEE',
+      actorId: actor.sub,
+      actorEmail: actor.email,
+      action: 'UPDATE_PRODUCT',
+      entityType: 'Product',
+      entityId: id,
+    });
+    return updated;
+  }
+
+  listStocks() {
+    return this.prisma.inventoryStock.findMany({
+      include: {
+        product: { select: { id: true, sku: true, name: true, category: true, reorderLevel: true, unitPrice: true } },
+        warehouse: { select: { id: true, code: true, name: true, city: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+  }
+
+  async createWarehouse(dto: { code: string; name: string; city: string; branchId?: string }) {
+    const code = dto.code.trim().toUpperCase();
+    const exists = await this.prisma.warehouse.findUnique({ where: { code } });
+    if (exists) throw new ConflictException('Warehouse code already exists');
+    const branchId =
+      dto.branchId ||
+      (await this.prisma.branch.findFirst({ select: { id: true } }))?.id;
+    if (!branchId) throw new NotFoundException('No branch available');
+    return this.prisma.warehouse.create({
+      data: { code, name: dto.name.trim(), city: dto.city.trim(), branchId },
+      include: { branch: true },
+    });
+  }
+
+  async registerSerialNumbers(dto: { productId: string; warehouseId: string; serialNumbers: string[] }) {
+    const product = await this.prisma.product.findUnique({ where: { id: dto.productId } });
+    if (!product) throw new NotFoundException('Product not found');
+    const warehouse = await this.prisma.warehouse.findUnique({ where: { id: dto.warehouseId } });
+    if (!warehouse) throw new NotFoundException('Warehouse not found');
+
+    const created: Awaited<ReturnType<typeof this.prisma.productSerial.upsert>>[] = [];
+    for (const raw of dto.serialNumbers) {
+      const serial = raw.trim();
+      if (!serial) continue;
+      const rec = await this.prisma.productSerial.upsert({
+        where: { serialNumber: serial },
+        update: { productId: dto.productId, warehouseId: dto.warehouseId },
+        create: {
+          productId: dto.productId,
+          warehouseId: dto.warehouseId,
+          serialNumber: serial,
+          status: 'IN_STOCK',
+        },
+      });
+      created.push(rec);
+    }
+    return { registeredCount: created.length, serials: created };
+  }
 }
