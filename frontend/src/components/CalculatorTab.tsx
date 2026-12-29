@@ -88,7 +88,7 @@ export default function CalculatorTab({
       <div className="grid lg:grid-cols-12 gap-5">
         <form onSubmit={runPreview} className="lg:col-span-6 card p-5 space-y-4">
           <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
-            <Calculator className="w-4 h-4 text-blue-700" /> Solar Planning & Sizing Inputs
+            <Calculator className="w-4 h-4 text-amber-600" /> Solar Planning & Sizing Inputs
           </h3>
           <div className="grid sm:grid-cols-2 gap-3 text-xs">
             <div className="sm:col-span-2">
@@ -160,7 +160,7 @@ export default function CalculatorTab({
 
           <div className="border-t pt-3 space-y-2">
             <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-blue-700" /> Manual Engineering Adjustments (Optional Override)
+              <SlidersHorizontal className="w-3.5 h-3.5 text-violet-600" /> Manual Engineering Adjustments (Optional Override)
             </div>
             <div className="grid grid-cols-4 gap-2 text-xs">
               <input type="number" step="0.1" className="input-field" placeholder="kW" value={inputs.overrideCapacityKw} onChange={(e) => setInputs({ ...inputs, overrideCapacityKw: e.target.value })} />
@@ -188,13 +188,13 @@ export default function CalculatorTab({
           ) : (
             <div className="space-y-4">
               <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-md bg-zinc-50 border border-zinc-200 p-3">
-                  <div className="text-[11px] text-zinc-600">Recommended Size</div>
-                  <div className="text-xl font-bold text-zinc-900">{preview.calculations.calcRecommendedKw} kW</div>
+                <div className="rounded-xl bg-gradient-to-br from-amber-50 to-orange-50/70 border border-amber-200/80 p-3">
+                  <div className="text-[11px] text-amber-900 font-medium">Recommended Size</div>
+                  <div className="text-xl font-bold text-slate-900">{preview.calculations.calcRecommendedKw} kW</div>
                 </div>
-                <div className="rounded-md bg-blue-50 border border-blue-200 p-3">
-                  <div className="text-[11px] text-blue-800">Panels / Inverter</div>
-                  <div className="text-xl font-bold text-zinc-900">
+                <div className="rounded-xl bg-gradient-to-br from-sky-50 to-indigo-50/70 border border-sky-200/80 p-3">
+                  <div className="text-[11px] text-sky-900 font-medium">Panels / Inverter</div>
+                  <div className="text-xl font-bold text-slate-900">
                     {preview.calculations.calcPanelCount} / {preview.calculations.calcInverterKw} kW
                   </div>
                 </div>
@@ -232,7 +232,7 @@ export default function CalculatorTab({
               </div>
 
               {preview.advisories?.length > 0 && (
-                <div className="rounded-md bg-zinc-50 border border-zinc-200 p-3 text-xs text-zinc-800 space-y-1">
+                <div className="rounded-xl bg-amber-50/80 border border-amber-200/80 p-3 text-xs text-amber-900 space-y-1">
                   {preview.advisories.map((a: string, i: number) => (
                     <div key={i}>• {a}</div>
                   ))}
@@ -258,11 +258,11 @@ export default function CalculatorTab({
           <tbody className="divide-y divide-slate-100">
             {designs.map((d) => (
               <tr key={d.id}>
-                <td className="p-3 font-bold text-blue-700">{d.designCode} (v{d.version})</td>
+                <td className="p-3 font-bold text-teal-700">{d.designCode} (v{d.version})</td>
                 <td className="p-3">{d.project?.projectCode} — {d.project?.consumer?.name}</td>
                 <td className="p-3">
                   Auto {d.calcRecommendedKw}kW → Final <strong>{d.finalCapacityKw}kW</strong> ({d.finalPanelCount} panels)
-                  {d.isManualOverride && <span className="ml-2 badge bg-blue-50 text-blue-800 border border-blue-200">Manual Override</span>}
+                  {d.isManualOverride && <span className="ml-2 badge bg-violet-100 text-violet-900">Manual Override</span>}
                 </td>
                 <td className="p-3">{d.calcAnnualGenKwh} kWh/yr · {d.calcCo2OffsetTonsYr} tCO₂</td>
                 <td className="p-3 text-slate-600">{d.engineeringNotes || '-'}</td>

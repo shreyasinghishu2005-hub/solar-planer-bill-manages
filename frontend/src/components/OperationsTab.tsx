@@ -132,7 +132,7 @@ export default function OperationsTab({
         {msg && <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">{msg}</div>}
         <form onSubmit={scheduleInstall} className="card p-5 space-y-3">
           <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
-            <Wrench className="w-4 h-4 text-blue-700" /> Schedule Project Installation & Assign Crew
+            <Wrench className="w-4 h-4 text-orange-600" /> Schedule Project Installation & Assign Crew
           </h3>
           <div className="grid sm:grid-cols-4 gap-3 text-xs">
             <select className="input-field" value={sched.projectId || projects[0]?.id} onChange={(e) => setSched({ ...sched, projectId: e.target.value })}>
@@ -158,11 +158,11 @@ export default function OperationsTab({
               <div key={inst.id} className="card p-4 space-y-3 text-xs">
                 <div className="flex items-start justify-between">
                   <div>
-                    <div className="font-bold text-blue-700">{inst.installationCode} · {inst.project?.projectCode}</div>
-                    <div className="font-semibold text-zinc-900 text-sm">{inst.project?.consumer?.name}</div>
-                    <div className="text-zinc-500">{inst.project?.consumer?.fullAddress}</div>
+                    <div className="font-bold text-orange-700">{inst.installationCode} · {inst.project?.projectCode}</div>
+                    <div className="font-semibold text-slate-900 text-sm">{inst.project?.consumer?.name}</div>
+                    <div className="text-stone-500">{inst.project?.consumer?.fullAddress}</div>
                   </div>
-                  <span className="badge bg-zinc-100 text-zinc-800">{inst.progressStatus}</span>
+                  <span className="badge bg-amber-100 text-amber-900">{inst.progressStatus}</span>
                 </div>
                 <div className="text-slate-700">
                   <strong>Team:</strong> {inst.technicianTeam} · <strong>Scheduled:</strong> {inst.scheduledDate?.slice(0, 10)}
@@ -205,8 +205,8 @@ export default function OperationsTab({
     <div className="space-y-5">
       {msg && <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">{msg}</div>}
       {lowStock.length > 0 && (
-        <div className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-xs text-red-800 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-red-700" />
+        <div className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-800 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
           <div>
             <strong>Low-Stock Alerts ({lowStock.length}):</strong>{' '}
             {lowStock.map((ls) => `${ls.product.sku} (${ls.availableQuantity} left <= reorder ${ls.product.reorderLevel})`).join(' · ')}
@@ -217,7 +217,7 @@ export default function OperationsTab({
       <div className="grid lg:grid-cols-2 gap-4">
         <form onSubmit={recordStockMovement} className="card p-4 space-y-3 text-xs">
           <h3 className="font-bold text-slate-900 flex items-center gap-2">
-            <Package className="w-4 h-4 text-blue-700" /> Stock In / Out / Damaged / Return
+            <Package className="w-4 h-4 text-emerald-600" /> Stock In / Out / Damaged / Return
           </h3>
           <div className="grid grid-cols-2 gap-2">
             <select className="input-field" value={move.productId || products[0]?.id} onChange={(e) => setMove({ ...move, productId: e.target.value })}>
@@ -281,7 +281,7 @@ export default function OperationsTab({
             {products.map((p) => (
               <tr key={p.id}>
                 <td className="p-3">
-                  <div className="font-bold text-blue-700">{p.sku}</div>
+                  <div className="font-bold text-teal-700">{p.sku}</div>
                   <div className="text-slate-500">{p.category}</div>
                 </td>
                 <td className="p-3">

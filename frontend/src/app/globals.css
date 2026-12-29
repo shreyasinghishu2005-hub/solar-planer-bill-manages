@@ -3,25 +3,30 @@
 @tailwind utilities;
 
 body {
-  background-color: #f4f5f7;
-  color: #18181b;
+  background-color: #faf9f6;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(186, 230, 253, 0.35) 0px, transparent 45%),
+    radial-gradient(at 100% 0%, rgba(254, 243, 199, 0.4) 0px, transparent 45%),
+    radial-gradient(at 50% 100%, rgba(209, 250, 229, 0.35) 0px, transparent 50%);
+  background-attachment: fixed;
+  color: #1e293b;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
 @layer components {
   .card {
-    @apply bg-white border border-zinc-200 rounded-lg shadow-[0_1px_2px_rgba(0,0,0,0.03)];
+    @apply bg-white/95 border border-stone-200/90 rounded-xl shadow-[0_2px_10px_rgba(15,23,42,0.03)];
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-blue-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-800 transition disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-teal-800 transition disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 transition;
   }
   .input-field {
-    @apply w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600;
+    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder-stone-400 focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-500;
   }
   .badge {
-    @apply inline-flex items-center rounded px-2 py-0.5 text-xs font-medium;
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
   }
 }
