@@ -1,0 +1,823 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Branch {
+  id         String     @id @default(cuid())
+  code       String     @unique
+  name       String
+  city       String
+  state      String
+  address    String
+  phone      String
+  email      String?
+  isActive   Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  employees  Employee[]
+  consumers  Consumer[]
+  leads      Lead[]
+  projects   Project[]
+  warehouses Warehouse[]
+
+  @@map("branches")
+}
+
+model Employee {
+  id           String    @id @default(cuid())
+  employeeCode String    @unique
+  name         String
+  email        String    @unique
+  phone        String
+  passwordHash String
+  role         String    // SUPER_ADMIN, ADMIN, SALES_MANAGER, SALES_EXECUTIVE, SURVEY_ENGINEER, PROJECT_MANAGER, INSTALLATION_TEAM, ACCOUNTANT, SERVICE_MANAGER
+  branchId     String
+  mfaEnabled   Boolean   @default(false)
+  mfaSecret    String?
+  status       String    @default("ACTIVE")
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  branch              Branch               @relation(fields: [branchId], references: [id])
+  sessions            AuthSession[]
+  assignedConsumers   Consumer[]           @relation("ConsumerAssignee")
+  assignedLeads       Lead[]               @relation("LeadAssignee")
+  managedProjects     Project[]            @relation("ProjectManager")
+  siteSurveys         SiteSurvey[]         @relation("SurveyEngineer")
+  solarDesigns        SolarDesign[]        @relation("DesignAuthor")
+  createdQuotations   Quotation[]          @relation("QuotationAuthor")
+  installations       Installation[]       @relation("InstallationPM")
+  recordedPayments    Payment[]            @relation("PaymentRecorder")
+  recordedExpenses    Expense[]            @relation("ExpenseRecorder")
+  stockMovements      StockMovement[]      @relation("StockMover")
+  serviceTickets      ServiceTicket[]      @relation("TicketTechnician")
+  communicationLogs   CommunicationLog[]   @relation("CommunicationAuthor")
+  uploadedDocuments   Document[]           @relation("DocumentUploader")
+
+  @@map("employees")
+}
+
+model AuthSession {
+  id               String    @id @default(cuid())
+  actorType        String    // EMPLOYEE | CONSUMER
+  employeeId       String?
+  consumerId       String?
+  refreshTokenHash String
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  employee Employee? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  consumer Consumer? @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+
+  @@map("auth_sessions")
+}
+
+model Consumer {
+  id                 String   @id @default(cuid())
+  consumerCode       String   @unique
+  name               String
+  mobile             String   @unique
+  email              String?  @unique
+  passwordHash       String
+  state              String
+  district           String
+  city               String
+  pinCode            String
+  fullAddress        String
+  consumerType       String   // RESIDENTIAL | COMMERCIAL | INDUSTRIAL | INSTITUTIONAL
+  solarRequirementKw Float    @default(0)
+  mountingPreference String   @default("ROOFTOP") // ROOFTOP | GROUND_MOUNTED
+  roofAreaSqFt       Float    @default(0)
+  roofType           String   @default("RCC") // RCC | METAL | GROUND_MOUNTED
+  ownershipType      String   @default("OWNED") // OWNED | RENTED | LEASED
+  estimatedBudget    Float    @default(0)
+  paymentStatus      String   @default("UNPAID") // UNPAID | PARTIALLY_PAID | PAID | OVERDUE | REFUNDED
+  status             String   @default("ACTIVE") // ACTIVE | INACTIVE
+  branchId           String
+  assignedEmployeeId String?
+  consentAccepted    Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  branch              Branch               @relation(fields: [branchId], references: [id])
+  assignedEmployee    Employee?            @relation("ConsumerAssignee", fields: [assignedEmployeeId], references: [id])
+  sessions            AuthSession[]
+  electricityDetails  ElectricityDetail[]
+  leads               Lead[]
+  communicationLogs   CommunicationLog[]
+  projects            Project[]
+  quotations          Quotation[]
+  orders              Order[]
+  payments            Payment[]
+  invoices            Invoice[]
+  refunds             Refund[]
+  subsidyApplications SubsidyApplication[]
+  serviceTickets      ServiceTicket[]
+  warranties          Warranty[]
+  amcContracts        AmcContract[]
+  generationLogs      SolarGenerationLog[]
+  documents           Document[]
+
+  @@map("consumers")
+}
+
+model ElectricityDetail {
+  id                String   @id @default(cuid())
+  consumerId        String
+  discom            String
+  connectionNo      String   @unique
+  connectionType    String   // SINGLE_PHASE | THREE_PHASE
+  monthlyUnitsKwh   Float
+  averageBillAmount Float
+  sanctionedLoadKw  Float
+  tariffPerUnit     Float    @default(8.0)
+  isPrimary         Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  consumer Consumer @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+
+  @@map("electricity_details")
+}
+
+model Lead {
+  id             String    @id @default(cuid())
+  leadCode       String    @unique
+  source         String    // WEBSITE | PHONE | WHATSAPP | EMPLOYEE | REFERRAL | DEALER
+  status         String    @default("NEW") // NEW | CONTACTED | QUALIFIED | SURVEY_SCHEDULED | QUOTED | WON | LOST
+  aiCategory     String    @default("FOLLOW_UP") // HOT_RESIDENTIAL | COMMERCIAL_HIGH_LOAD | SUBSIDY_ELIGIBLE | FOLLOW_UP | LOW_INTENT
+  aiScore        Int       @default(50)
+  notes          String?
+  nextFollowUpAt DateTime?
+  consumerName   String
+  mobile         String
+  email          String?
+  city           String
+  consumerType   String    @default("RESIDENTIAL")
+  monthlyBill    Float     @default(0)
+  estimatedKw    Float     @default(0)
+  consumerId     String?
+  assignedToId   String?
+  branchId       String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  consumer          Consumer?          @relation(fields: [consumerId], references: [id])
+  assignedTo        Employee?          @relation("LeadAssignee", fields: [assignedToId], references: [id])
+  branch            Branch             @relation(fields: [branchId], references: [id])
+  communicationLogs CommunicationLog[]
+
+  @@map("leads")
+}
+
+model CommunicationLog {
+  id         String   @id @default(cuid())
+  consumerId String?
+  leadId     String?
+  employeeId String?
+  channel    String   // PHONE | WHATSAPP | EMAIL | IN_PERSON | SYSTEM
+  direction  String   // INBOUND | OUTBOUND
+  subject    String
+  message    String
+  createdAt  DateTime @default(now())
+
+  consumer Consumer? @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  lead     Lead?     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  employee Employee? @relation("CommunicationAuthor", fields: [employeeId], references: [id])
+
+  @@map("communication_logs")
+}
+
+model Project {
+  id                   String    @id @default(cuid())
+  projectCode          String    @unique
+  title                String
+  consumerId           String
+  branchId             String
+  assignedManagerId    String?
+  status               String    @default("REGISTERED") // LEAD | REGISTERED | SITE_SURVEY | SOLAR_PLANNING | QUOTATION | ORDER_CONFIRMED | INSTALLATION | COMMISSIONING | AFTER_SALES
+  systemType           String    @default("ON_GRID") // ON_GRID | OFF_GRID | HYBRID
+  capacityKw           Float     @default(0)
+  totalContractValue   Float     @default(0)
+  paymentStatus        String    @default("UNPAID")
+  startDate            DateTime  @default(now())
+  targetCompletionDate DateTime?
+  actualCompletionDate DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  consumer            Consumer             @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  branch              Branch               @relation(fields: [branchId], references: [id])
+  assignedManager     Employee?            @relation("ProjectManager", fields: [assignedManagerId], references: [id])
+  siteSurveys         SiteSurvey[]
+  solarDesigns        SolarDesign[]
+  quotations          Quotation[]
+  orders              Order[]
+  materialAllocations MaterialAllocation[]
+  stockMovements      StockMovement[]
+  productSerials      ProductSerial[]
+  installation        Installation?
+  payments            Payment[]
+  invoices            Invoice[]
+  expenses            Expense[]
+  refunds             Refund[]
+  subsidyApplications SubsidyApplication[]
+  serviceTickets      ServiceTicket[]
+  warranties          Warranty[]
+  amcContracts        AmcContract[]
+  generationLogs      SolarGenerationLog[]
+  documents           Document[]
+
+  @@map("projects")
+}
+
+model SiteSurvey {
+  id                String   @id @default(cuid())
+  surveyCode        String   @unique
+  projectId         String
+  engineerId        String?
+  surveyDate        DateTime @default(now())
+  roofAreaSqFt      Float
+  roofDirection     String   // NORTH | SOUTH | EAST | WEST
+  roofType          String   // RCC | METAL | GROUND_MOUNTED
+  shadowPercentage  Float    @default(5)
+  gpsLat            Float?
+  gpsLng            Float?
+  monthlyUnitsKwh   Float
+  averageBillAmount Float
+  connectionType    String   // SINGLE_PHASE | THREE_PHASE
+  notes             String?
+  status            String   @default("COMPLETED") // SCHEDULED | COMPLETED
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  engineer     Employee?     @relation("SurveyEngineer", fields: [engineerId], references: [id])
+  solarDesigns SolarDesign[]
+
+  @@map("site_surveys")
+}
+
+model SolarDesign {
+  id                    String   @id @default(cuid())
+  designCode            String   @unique
+  projectId             String
+  surveyId              String?
+  version               Int      @default(1)
+  monthlyUnitsKwh       Float
+  monthlyBillAmount     Float
+  availableRoofAreaSqFt Float
+  roofDirection         String
+  roofType              String
+  connectionType        String
+  systemType            String
+  panelWattageWp        Int      @default(545)
+  shadowPercentage      Float    @default(5)
+  calcRecommendedKw     Float
+  calcPanelCount        Int
+  calcInverterKw        Float
+  calcBatteryKwh        Float    @default(0)
+  calcRequiredAreaSqFt  Float
+  calcMonthlyGenKwh     Float
+  calcAnnualGenKwh      Float
+  calcMonthlySavings    Float
+  calcAnnualSavings     Float
+  calcPaybackYears      Float
+  calcCo2OffsetTonsYr   Float
+  finalCapacityKw       Float
+  finalPanelCount       Int
+  finalInverterKw       Float
+  finalBatteryKwh       Float    @default(0)
+  isManualOverride      Boolean  @default(false)
+  engineeringNotes      String?
+  designedById          String?
+  createdAt             DateTime @default(now())
+
+  project    Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  survey     SiteSurvey? @relation(fields: [surveyId], references: [id])
+  designedBy Employee?   @relation("DesignAuthor", fields: [designedById], references: [id])
+  quotations Quotation[]
+
+  @@map("solar_designs")
+}
+
+model Quotation {
+  id                   String    @id @default(cuid())
+  quotationCode        String    @unique
+  projectId            String
+  consumerId           String
+  designId             String?
+  version              Int       @default(1)
+  status               String    @default("DRAFT") // DRAFT | SENT | APPROVED | REJECTED | CONVERTED
+  panelBrand           String
+  panelSpecs           String
+  panelWattageWp       Int
+  panelQuantity        Int
+  inverterBrand        String
+  inverterCapacityKw   Float
+  batteryDetails       String?
+  mountingStructure    String
+  cablesAndProtection  String
+  subtotalEquipment    Float
+  installationCharge   Float
+  transportCharge      Float
+  gstRatePercent       Float     @default(13.8)
+  gstAmount            Float
+  estimatedSubsidy     Float     @default(0)
+  totalProjectCost     Float
+  netCostAfterSubsidy  Float
+  advanceAmount        Float
+  remainingAmount      Float
+  validUntil           DateTime
+  termsAndConditions   String
+  consumerDecisionAt   DateTime?
+  consumerDecisionNote String?
+  createdById          String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  consumer  Consumer     @relation(fields: [consumerId], references: [id])
+  design    SolarDesign? @relation(fields: [designId], references: [id])
+  createdBy Employee?    @relation("QuotationAuthor", fields: [createdById], references: [id])
+  order     Order?
+
+  @@map("quotations")
+}
+
+model Order {
+  id             String    @id @default(cuid())
+  orderCode      String    @unique
+  projectId      String
+  consumerId     String
+  quotationId    String    @unique
+  contractStatus String    @default("PENDING_ADVANCE") // PENDING_ADVANCE | CONFIRMED | IN_EXECUTION | COMPLETED | CANCELLED
+  contractAmount Float
+  advanceRequired Float
+  advancePaid    Float     @default(0)
+  signedAt       DateTime  @default(now())
+  contractNotes  String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  consumer  Consumer  @relation(fields: [consumerId], references: [id])
+  quotation Quotation @relation(fields: [quotationId], references: [id])
+  payments  Payment[]
+
+  @@map("orders")
+}
+
+model Warehouse {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  city      String
+  branchId  String
+  createdAt DateTime @default(now())
+
+  branch              Branch               @relation(fields: [branchId], references: [id])
+  inventoryStocks     InventoryStock[]
+  productSerials      ProductSerial[]
+  purchaseOrders      PurchaseOrder[]
+  stockMovements      StockMovement[]
+  materialAllocations MaterialAllocation[]
+
+  @@map("warehouses")
+}
+
+model Supplier {
+  id            String   @id @default(cuid())
+  name          String
+  contactPerson String
+  phone         String
+  email         String?
+  gstNumber     String?
+  address       String
+  createdAt     DateTime @default(now())
+
+  purchaseOrders PurchaseOrder[]
+
+  @@map("suppliers")
+}
+
+model Product {
+  id                String   @id @default(cuid())
+  sku               String   @unique
+  category          String   // SOLAR_PANEL | INVERTER | BATTERY | MOUNTING_STRUCTURE | ELECTRICAL_ITEM | ACCESSORY
+  brand             String
+  model             String
+  name              String
+  wattageOrCapacity String
+  unit              String   @default("PCS")
+  unitPrice         Float
+  gstPercent        Float    @default(12)
+  warrantyMonths    Int      @default(60)
+  reorderLevel      Int      @default(10)
+  specifications    String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  inventoryStocks     InventoryStock[]
+  productSerials      ProductSerial[]
+  purchaseOrderItems  PurchaseOrderItem[]
+  stockMovements      StockMovement[]
+  materialAllocations MaterialAllocation[]
+
+  @@map("products")
+}
+
+model InventoryStock {
+  id                String   @id @default(cuid())
+  productId         String
+  warehouseId       String
+  availableQuantity Int      @default(0)
+  reservedQuantity  Int      @default(0)
+  damagedQuantity   Int      @default(0)
+  updatedAt         DateTime @updatedAt
+
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, warehouseId])
+  @@map("inventory_stocks")
+}
+
+model ProductSerial {
+  id             String    @id @default(cuid())
+  productId      String
+  warehouseId    String
+  serialNumber   String    @unique
+  status         String    @default("IN_STOCK") // IN_STOCK | ALLOCATED | INSTALLED | DAMAGED | RETURNED
+  projectId      String?
+  warrantyExpiry DateTime?
+  createdAt      DateTime  @default(now())
+
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+  project   Project?  @relation(fields: [projectId], references: [id])
+
+  @@map("product_serials")
+}
+
+model PurchaseOrder {
+  id           String    @id @default(cuid())
+  poNumber     String    @unique
+  supplierId   String
+  warehouseId  String
+  status       String    @default("ORDERED") // ORDERED | RECEIVED | CANCELLED
+  totalAmount  Float
+  expectedDate DateTime?
+  receivedDate DateTime?
+  createdAt    DateTime  @default(now())
+
+  supplier  Supplier            @relation(fields: [supplierId], references: [id])
+  warehouse Warehouse           @relation(fields: [warehouseId], references: [id])
+  items     PurchaseOrderItem[]
+
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id              String @id @default(cuid())
+  purchaseOrderId String
+  productId       String
+  quantity        Int
+  unitCost        Float
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product       Product       @relation(fields: [productId], references: [id])
+
+  @@map("purchase_order_items")
+}
+
+model StockMovement {
+  id            String   @id @default(cuid())
+  productId     String
+  warehouseId   String
+  movementType  String   // STOCK_IN | STOCK_OUT | PROJECT_ALLOCATION | DAMAGED | RETURNED
+  quantity      Int
+  referenceCode String?
+  projectId     String?
+  notes         String?
+  createdById   String?
+  createdAt     DateTime @default(now())
+
+  product   Product   @relation(fields: [productId], references: [id])
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+  project   Project?  @relation(fields: [projectId], references: [id])
+  createdBy Employee? @relation("StockMover", fields: [createdById], references: [id])
+
+  @@map("stock_movements")
+}
+
+model MaterialAllocation {
+  id                String   @id @default(cuid())
+  projectId         String
+  productId         String
+  warehouseId       String
+  quantityAllocated Int
+  quantityConsumed  Int      @default(0)
+  status            String   @default("ALLOCATED") // ALLOCATED | ISSUED | RETURNED
+  allocatedAt       DateTime @default(now())
+
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [productId], references: [id])
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+
+  @@map("material_allocations")
+}
+
+model Installation {
+  id                String    @id @default(cuid())
+  installationCode  String    @unique
+  projectId         String    @unique
+  projectManagerId  String?
+  technicianTeam    String    // Comma-separated technician names / IDs
+  scheduledDate     DateTime
+  progressStatus    String    @default("PENDING") // PENDING | IN_PROGRESS | COMPLETED
+  netMeterSerial    String?
+  inverterSerial    String?
+  commissioningDate DateTime?
+  handoverNotes     String?
+  certificateCode   String?
+  checklistJson     String    @default("[]")
+  photosJson        String    @default("[]")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  project        Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectManager Employee? @relation("InstallationPM", fields: [projectManagerId], references: [id])
+
+  @@map("installations")
+}
+
+model Payment {
+  id             String    @id @default(cuid())
+  paymentCode    String    @unique
+  projectId      String
+  consumerId     String
+  orderId        String?
+  paymentType    String    // ADVANCE | INSTALLMENT | FINAL
+  amount         Float
+  paymentMethod  String    // UPI | BANK_TRANSFER | CARD | CASH | CHEQUE | GATEWAY
+  transactionRef String
+  status         String    @default("PAID") // PAID | PENDING | FAILED | OVERDUE
+  dueDate        DateTime?
+  paidAt         DateTime? @default(now())
+  recordedById   String?
+  notes          String?
+  createdAt      DateTime  @default(now())
+
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  consumer   Consumer  @relation(fields: [consumerId], references: [id])
+  order      Order?    @relation(fields: [orderId], references: [id])
+  recordedBy Employee? @relation("PaymentRecorder", fields: [recordedById], references: [id])
+  invoice    Invoice?
+  refunds    Refund[]
+
+  @@map("payments")
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  invoiceNumber String   @unique
+  projectId     String
+  consumerId    String
+  paymentId     String?  @unique
+  subtotal      Float
+  gstAmount     Float
+  totalAmount   Float
+  issuedAt      DateTime @default(now())
+  status        String   @default("PAID") // ISSUED | PAID | CANCELLED
+
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  consumer Consumer @relation(fields: [consumerId], references: [id])
+  payment  Payment? @relation(fields: [paymentId], references: [id])
+
+  @@map("invoices")
+}
+
+model Expense {
+  id           String   @id @default(cuid())
+  projectId    String
+  category     String   // MATERIAL | LABOR | TRANSPORT | LIAISON | COMMISSIONING | OTHER
+  description  String
+  amount       Float
+  vendorName   String?
+  expenseDate  DateTime @default(now())
+  recordedById String?
+  createdAt    DateTime @default(now())
+
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  recordedBy Employee? @relation("ExpenseRecorder", fields: [recordedById], references: [id])
+
+  @@map("expenses")
+}
+
+model Refund {
+  id         String   @id @default(cuid())
+  projectId  String
+  consumerId String
+  paymentId  String?
+  amount     Float
+  reason     String
+  status     String   @default("PROCESSED")
+  refundRef  String   @unique
+  refundedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  consumer Consumer @relation(fields: [consumerId], references: [id])
+  payment  Payment? @relation(fields: [paymentId], references: [id])
+
+  @@map("refunds")
+}
+
+model SubsidyScheme {
+  id               String   @id @default(cuid())
+  code             String   @unique
+  name             String
+  consumerCategory String   // RESIDENTIAL | INSTITUTIONAL | ALL
+  systemType       String   // ON_GRID | HYBRID | ALL
+  maxEligibleKw    Float    @default(10)
+  rateFirst2Kw     Float    @default(30000)
+  rateUpTo3Kw      Float    @default(18000)
+  maxSubsidyCap    Float    @default(78000)
+  rulesDescription String
+  isActive         Boolean  @default(true)
+  updatedAt        DateTime @updatedAt
+
+  applications SubsidyApplication[]
+
+  @@map("subsidy_schemes")
+}
+
+model SubsidyApplication {
+  id                     String    @id @default(cuid())
+  applicationRef         String    @unique
+  projectId              String
+  consumerId             String
+  schemeId               String
+  discomName             String
+  submissionDate         DateTime  @default(now())
+  applicationStatus      String    @default("SUBMITTED") // DRAFT | SUBMITTED | INSPECTION_PENDING | APPROVED | DISBURSED | REJECTED
+  inspectionStatus       String    @default("PENDING") // PENDING | SCHEDULED | PASSED | FAILED
+  subsidyAmountEstimated Float
+  subsidyAmountApproved  Float     @default(0)
+  disbursedAmount        Float     @default(0)
+  disbursedDate          DateTime?
+  requiredDocsJson       String    @default("[]")
+  notes                  String?
+  updatedAt              DateTime  @updatedAt
+
+  project  Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  consumer Consumer      @relation(fields: [consumerId], references: [id])
+  scheme   SubsidyScheme @relation(fields: [schemeId], references: [id])
+
+  @@map("subsidy_applications")
+}
+
+model ServiceTicket {
+  id                   String    @id @default(cuid())
+  ticketNumber         String    @unique
+  consumerId           String
+  projectId            String?
+  category             String    // INVERTER_FAULT | LOW_GENERATION | CLEANING | WIRING | NET_METER | BATTERY | OTHER
+  priority             String    @default("MEDIUM") // LOW | MEDIUM | HIGH | CRITICAL
+  severity             String    @default("MODERATE") // MINOR | MODERATE | MAJOR | CRITICAL
+  description          String
+  status               String    @default("OPEN") // OPEN | ASSIGNED | IN_PROGRESS | RESOLVED | CLOSED
+  assignedTechnicianId String?
+  visitScheduledAt     DateTime?
+  resolutionNotes      String?
+  beforePhotoUrl       String?
+  afterPhotoUrl        String?
+  customerRating       Int?
+  customerFeedback     String?
+  resolvedAt           DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  consumer           Consumer  @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  project            Project?  @relation(fields: [projectId], references: [id])
+  assignedTechnician Employee? @relation("TicketTechnician", fields: [assignedTechnicianId], references: [id])
+
+  @@map("service_tickets")
+}
+
+model Warranty {
+  id           String   @id @default(cuid())
+  warrantyCode String   @unique
+  consumerId   String
+  projectId    String
+  itemType     String   // SOLAR_PANEL | INVERTER | BATTERY | INSTALLATION
+  brandOrModel String
+  serialNumber String?
+  startDate    DateTime
+  expiryDate   DateTime
+  terms        String
+  status       String   @default("ACTIVE") // ACTIVE | EXPIRING_SOON | EXPIRED
+
+  consumer Consumer @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("warranties")
+}
+
+model AmcContract {
+  id                    String    @id @default(cuid())
+  contractCode          String    @unique
+  consumerId            String
+  projectId             String
+  planName              String
+  annualFee             Float
+  startDate             DateTime
+  endDate               DateTime
+  visitsPerYear         Int       @default(4)
+  nextPreventiveVisitAt DateTime?
+  status                String    @default("ACTIVE") // ACTIVE | RENEWAL_DUE | EXPIRED
+  createdAt             DateTime  @default(now())
+
+  consumer Consumer @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("amc_contracts")
+}
+
+model SolarGenerationLog {
+  id               String   @id @default(cuid())
+  projectId        String
+  consumerId       String
+  recordedAt       DateTime @default(now())
+  powerKw          Float
+  dailyEnergyKwh   Float
+  monthlyEnergyKwh Float
+  totalEnergyKwh   Float
+  inverterStatus   String   @default("ONLINE") // ONLINE | STANDBY | FAULT
+  source           String   @default("SIMULATOR") // SIMULATOR | INVERTER_API
+
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  consumer Consumer @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+
+  @@map("solar_generation_logs")
+}
+
+model Document {
+  id           String   @id @default(cuid())
+  documentCode String   @unique
+  consumerId   String
+  projectId    String?
+  documentType String   // ELECTRICITY_BILL | ID_PROOF | PROPERTY_DOC | SITE_PHOTO | QUOTATION_PDF | CONTRACT | COMMISSIONING_CERT | WARRANTY_CERT | SUBSIDY_DOC
+  fileName     String
+  mimeType     String
+  fileSize     Int
+  storagePath  String
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  consumer   Consumer  @relation(fields: [consumerId], references: [id], onDelete: Cascade)
+  project    Project?  @relation(fields: [projectId], references: [id])
+  uploadedBy Employee? @relation("DocumentUploader", fields: [uploadedById], references: [id])
+
+  @@map("documents")
+}
+
+model Notification {
+  id            String   @id @default(cuid())
+  recipientType String   // EMPLOYEE | CONSUMER | ROLE
+  recipientId   String?
+  recipientRole String?
+  title         String
+  message       String
+  eventType     String
+  channel       String   @default("IN_APP") // IN_APP | WHATSAPP | EMAIL | SMS
+  isRead        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  @@map("notifications")
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorType   String   // EMPLOYEE | CONSUMER | SYSTEM
+  actorId     String
+  actorEmail  String
+  action      String
+  entityType  String
+  entityId    String
+  detailsJson String   @default("{}")
+  createdAt   DateTime @default(now())
+
+  @@map("audit_logs")
+}
