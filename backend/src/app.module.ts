@@ -10,6 +10,9 @@ import { ConsumersModule } from './modules/consumers/consumers.module';
 import { LeadsModule } from './modules/leads/leads.module';
 import { SurveysModule } from './modules/surveys/surveys.module';
 import { SolarCalculatorModule } from './modules/solar-calculator/solar-calculator.module';
+import { QuotationsModule } from './modules/quotations/quotations.module';
+import { OrdersModule } from './modules/orders/orders.module';
+import { InventoryModule } from './modules/inventory/inventory.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -22,6 +25,9 @@ import { HealthController } from './health.controller';
     LeadsModule,
     SurveysModule,
     SolarCalculatorModule,
+    QuotationsModule,
+    OrdersModule,
+    InventoryModule,
   ],
   controllers: [HealthController],
   providers: [
